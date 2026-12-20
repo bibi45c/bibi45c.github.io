@@ -31,6 +31,13 @@ const PT = {
   source: "https://github.com/bibi45c/papertrade-monitor",
 };
 
+// Leveraged ETF distributions: a Worker on this domain serves the page and the data pushed to it every 30 s.
+const ETF = {
+  href: `${ORIGIN}/etf-div/`,
+  api: `${ORIGIN}/etf-div/api`,
+  end: 1798592400, // 2026-12-30 09:00 Beijing, one day after the last ex-date
+};
+
 const dash = "—";
 
 function useSnapshot(path) {
@@ -148,9 +155,11 @@ function Board({ t, href, source, kind, title, summary, state, metrics, spark, g
       <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 whitespace-nowrap font-mono text-12 text-muted-foreground">
         <span className="text-faint">{note ?? (generatedAt && now ? formatMessage(t.boardsSnapshot, { ago: ago(t, now - generatedAt) }) : t.boardsLoading)}</span>
         <span className="flex items-center gap-4">
-          <a href={source} target="_blank" rel="noreferrer" className="relative z-[1] transition-colors hover:text-strong">
-            {t.boardsSource}
-          </a>
+          {source && (
+            <a href={source} target="_blank" rel="noreferrer" className="relative z-[1] transition-colors hover:text-strong">
+              {t.boardsSource}
+            </a>
+          )}
           <span className="text-foreground transition-colors group-hover:text-strong">
             {t.boardsOpen} <span aria-hidden="true">→</span>
           </span>
@@ -206,6 +215,13 @@ export default function LiveBoards({ locale = "en" }) {
     .map((r) => [r.collected_at / 1000, Number(BigInt(r.reward_accumulator)) / 1e27]);
   const ptStaked = pt?.paper?.supply > 0 && pt.paper.staked != null ? (pt.paper.staked / pt.paper.supply) * 100 : null;
 
+  const etf = useJson(`${ETF.api}/status`);
+  const etfHistory = useJson(`${ETF.api}/history/sqqq`);
+  const etfAt = etf?.now ? etf.now / 1000 : null;
+  const etfState = now == null || etfAt == null ? null : now > ETF.end ? "ended" : now - etfAt < 600 ? "live" : null;
+  const etfCurve = (etfHistory?.t ?? []).map((ms, i) => [ms / 1000, etfHistory.dev[i]]).filter(([, v]) => v != null);
+  const etfPairs = etf?.pairs ?? [null, null, null];
+
   return (
     <div className="grid gap-5 md:grid-cols-2">
       <Board
@@ -259,6 +275,18 @@ export default function LiveBoards({ locale = "en" }) {
           [t.ptLp, pt?.balances?.lp != null ? usd(locale, pt.balances.lp) : dash],
         ]}
         spark={<Spark points={ptCurve} fitY label={t.ptCurve} />}
+      />
+      <Board
+        t={t}
+        href={ETF.href}
+        kind={t.etfKind}
+        title={t.etfTitle}
+        summary={t.etfSummary}
+        state={etfState}
+        now={now}
+        generatedAt={etfAt}
+        metrics={etfPairs.map((p, i) => [p?.name ?? `${dash} ${i + 1}`, p?.dev != null ? `${p.dev > 0 ? "+" : ""}${(p.dev / 100).toFixed(2)}%` : dash])}
+        spark={<Spark points={etfCurve} fitY label={t.etfCurve} />}
       />
     </div>
   );
