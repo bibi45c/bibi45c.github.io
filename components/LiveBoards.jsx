@@ -31,9 +31,9 @@ const PT = {
   source: "https://github.com/bibi45c/papertrade-monitor",
 };
 
-// Leveraged ETF distributions: a Worker on this domain serves the page and the data pushed to it every 30 s.
+// Leveraged ETF distributions: page on GitHub Pages; a Worker on this domain serves the data pushed to it every 30 s.
 const ETF = {
-  href: `${ORIGIN}/etf-div/`,
+  href: `${ORIGIN}/etf-div-board/`,
   api: `${ORIGIN}/etf-div/api`,
   end: 1798592400, // 2026-12-30 09:00 Beijing, one day after the last ex-date
 };
