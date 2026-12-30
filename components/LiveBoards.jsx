@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatMessage, getMessages } from "@/lib/i18n";
+import ptFrozen from "@/data/papertrade-frozen.json";
 
 // Each board is its own Pages project on this domain and publishes a snapshot.json next to its page.
 // Boards are separate exports, so links are absolute; off the production host (local preview) snapshots are read cross-origin, which GitHub Pages allows.
@@ -24,10 +25,9 @@ const PPOLY = {
   announce: Date.UTC(2026, 11, 24) / 1000, // buyback details announced 12/24 08:00 Beijing
 };
 
-// Papertrade runs on a Cloudflare Worker (not Pages); its JSON API allows cross-origin reads.
+// Papertrade is frozen: the card shows the last complete snapshot (data/papertrade-frozen.json) and fetches nothing.
 const PT = {
   href: "https://papertrade-monitor.papertrade-monitor.workers.dev/",
-  api: "https://papertrade-monitor.papertrade-monitor.workers.dev/api",
   source: "https://github.com/bibi45c/papertrade-monitor",
 };
 
@@ -205,16 +205,6 @@ export default function LiveBoards({ locale = "en" }) {
   }
   const days = now == null ? null : Math.max(0, Math.ceil((PPOLY.announce - now) / 86400));
 
-  const pt = useJson(`${PT.api}/latest`)?.snapshot ?? null;
-  const ptHistory = useJson(`${PT.api}/history?hours=24`);
-  const ptAt = pt?.collectedAt ? pt.collectedAt / 1000 : null;
-  // Live only while the minute collector is fresh; unknown values stay as dashes, never zero.
-  const ptState = now == null || ptAt == null ? null : now - ptAt < 600 ? "live" : null;
-  const ptCurve = (ptHistory?.rows ?? [])
-    .filter((r) => r.reward_accumulator != null)
-    .map((r) => [r.collected_at / 1000, Number(BigInt(r.reward_accumulator)) / 1e27]);
-  const ptStaked = pt?.paper?.supply > 0 && pt.paper.staked != null ? (pt.paper.staked / pt.paper.supply) * 100 : null;
-
   const etf = useJson(`${ETF.api}/status`);
   const etfHistory = useJson(`${ETF.api}/history/sqqq`);
   const etfAt = etf?.now ? etf.now / 1000 : null;
@@ -266,15 +256,13 @@ export default function LiveBoards({ locale = "en" }) {
         kind={t.ptKind}
         title={t.ptTitle}
         summary={t.ptSummary}
-        state={ptState}
-        now={now}
-        generatedAt={ptAt}
+        note={t.ptFrozen}
         metrics={[
-          [t.ptTvl, pt?.balances?.tvl != null ? usd(locale, pt.balances.tvl) : dash],
-          [t.ptStaked, ptStaked != null ? `${ptStaked.toFixed(1)}%` : dash],
-          [t.ptLp, pt?.balances?.lp != null ? usd(locale, pt.balances.lp) : dash],
+          [t.ptTvl, usd(locale, ptFrozen.tvl)],
+          [t.ptStaked, `${ptFrozen.stakedPct.toFixed(1)}%`],
+          [t.ptLp, usd(locale, ptFrozen.lp)],
         ]}
-        spark={<Spark points={ptCurve} fitY label={t.ptCurve} />}
+        spark={<Spark points={ptFrozen.curve} fitY label={t.ptCurve} />}
       />
       <Board
         t={t}
