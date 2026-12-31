@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>看板模板 · blog 版</title>
+<link rel="icon" href="data:,">
+<style>
+/* board-style start blog：共用样式，不要手改，用 board.py sync 更新 */
+/* blog 版：juiceless.cn 公开看板用。类名和变量名与 board.css 相同，所以同一段 HTML 两套都能用。
+   底色、玻璃、圆角取自 blog 线上样式（2026-12-30）；blog 换了颜色，改这里再同步。blog 只有深色，这里也只有深色。
+   英文和数字用 IBM Plex（裁过，改名 Board），中文用访客电脑里的黑体，都是用户 2026-12-31 选的 */
+@font-face{font-family:"Board Sans";src:url(fonts/board-sans-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Board Sans";src:url(fonts/board-sans-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Board Mono";src:url(fonts/board-mono-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Board Mono";src:url(fonts/board-mono-700.woff2) format("woff2");font-weight:700;font-display:swap}
+/* 英文页（html lang="en"）：等宽只留给数字，单词用无衬线，不然整格的句子又宽又散；中文页的汉字本来就不等宽，不用管 */
+@font-face{font-family:"Board Num";src:url(fonts/board-mono-500.woff2) format("woff2");font-weight:500;font-display:swap;unicode-range:U+24-25,U+2B,U+30-39,U+D7,U+2212}
+@font-face{font-family:"Board Num";src:url(fonts/board-mono-700.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+24-25,U+2B,U+30-39,U+D7,U+2212}
+html:lang(en){--mono:"Board Num",var(--font)}
+:lang(en) :is(p,td,.sub,.notice,.foot){text-wrap-style:pretty}:lang(en) :is(h1,h2,th,.lab){text-wrap-style:balance}:lang(en) .val.words{font-size:19px;line-height:34px}.nb{white-space:nowrap}
+/* 英文标签有的一行有的两行：同一排的数字和小字各自对齐 */
+:lang(en) .tiles:not(:has(figure)){row-gap:0;margin-bottom:-16px}:lang(en) .tiles:not(:has(figure))>.tile{display:grid;grid-row:span 3;grid-template-rows:subgrid;padding-bottom:16px}
+
+/* 1. 变量：只在这里改。--page 和 --surface 是渐变、玻璃叠出来最亮处的实色，给对比度检查和不能透明的地方用 */
+:root{color-scheme:dark;
+--page:#142829;--surface:#1f2e30;--shade:#29383a;--track:#e2f1f31a;--line:#e2f1f317;--line-s:#e2f1f333;--grid:#e2f1f317;--ink:#c7d0d1;--ink-s:#e7edee;--ink2:#9eacae;
+--accent:#90cacb;--good:#5fd39a;--warn:#e8bd62;--crit:#f07f7c;
+--good-ink:#5fd39a;--warn-ink:#e8bd62;--crit-ink:#f58f8c;
+--good-bg:#1b3a30;--warn-bg:#393323;--crit-bg:#3b2a2c;
+--s1:#90cacb;--s2:#7f86e6;--s3:#dd9560;--s4:#cf6fa6;--s5:#5f9ede;--s6:#b0a14f;
+--glass:linear-gradient(160deg,#e2f1f312,#e2f1f306 60%),#080f1161;--edge:#e2f1f31c;--hi:inset 0 1px 0 #ffffff12;--blur:blur(18px) saturate(140%);--halo:#131d1f;
+--back:radial-gradient(circle at 18% 12%,#54aeb01f,#0000 34rem),radial-gradient(circle at 88% 32%,#6366f117,#0000 30rem),linear-gradient(135deg,#0b1517 0,#101719 48%,#111426 100%) #0c1213;
+--font:"Board Sans","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;--mono:"Board Mono",ui-monospace,Consolas,"PingFang SC","Noto Sans SC","Microsoft YaHei",monospace;
+--fw:500;--fw-n:500;--fw-b:700;--fs-xs:13px;--fs-s:14px;--fs-m:15px;--fs:16px;--fs-h2:20px;--fs-h1:36px;--fs-val:24px;--fs-big:50px;
+--r-s:8px;--r:14px;--r-l:22px;--pad:24px;--gap:20px;--row:10px}
+
+/* 2. 页面和文字 */
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--back);background-attachment:fixed;color:var(--ink);font:var(--fw) var(--fs)/1.6 var(--font);-webkit-font-smoothing:antialiased}
+main{width:min(1184px,100% - 96px);margin:0 auto;padding:28px 0 48px}
+p{margin:0}h1{font-size:var(--fs-h1);line-height:1.3;font-weight:var(--fw-b);color:var(--ink-s);margin:0}h2{font-size:var(--fs-h2);line-height:1.4;font-weight:var(--fw-b);color:var(--ink-s);margin:0}h3{font-size:var(--fs);font-weight:var(--fw-b);color:var(--ink-s);margin:0 0 8px}
+a{color:inherit;text-decoration-color:var(--line-s);text-underline-offset:3px}a:hover{color:var(--ink-s)}[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dim{color:var(--ink2)}.small{font-size:var(--fs-s)}.num,table,.big,.val,.kv{font-variant-numeric:tabular-nums}.num{font-family:var(--mono)}.hex{font-family:"Board Mono",ui-monospace,Consolas,monospace}
+.g-good{color:var(--good-ink)}.g-warn{color:var(--warn-ink)}.g-crit{color:var(--crit-ink)}
+
+/* 3. 顶栏和页头 */
+.nav{display:flex;justify-content:space-between;gap:12px;margin-bottom:44px}.nav :is(a,button){font:inherit;padding:8px 18px;border-radius:999px;line-height:20px;color:var(--ink2);text-decoration:none}.nav button{cursor:pointer}.nav :is(a,button):hover{color:var(--ink-s)}.nav>div{display:flex;gap:8px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 40px;margin-bottom:28px}header .dim{margin-top:8px;max-width:64ch;line-height:1.75}
+.meta{display:grid;justify-items:end;gap:6px;white-space:nowrap}.state,.stamp{font:var(--fw) var(--fs-s)/20px var(--mono);color:var(--ink2)}
+.state::before{content:"";display:inline-block;width:6px;height:6px;margin-right:8px;border-radius:50%;vertical-align:middle;background:var(--line-s)}.state.on{color:var(--accent)}.state.on::before{background:var(--accent)}
+
+/* 4. 容器：页面上放 card（玻璃），card 里用细线分，确实要分块才用 box，不再往里套 */
+.card,.nav :is(a,button),.notice{background:var(--glass);border:1px solid var(--edge);box-shadow:var(--hi);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.card{border-radius:var(--r-l);padding:var(--pad);margin-bottom:var(--gap)}
+.cards,.two{display:grid;gap:var(--gap);margin-bottom:var(--gap)}.cards{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}.two.even{grid-template-columns:repeat(2,minmax(0,1fr))}:is(.cards,.two)>.card{margin:0}
+.box{border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;min-width:0}.box+.box{margin-top:10px}
+.head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin-bottom:16px}.head>.side{margin-left:auto}.head>.side:not(.val){font-size:var(--fs-s);color:var(--ink2)}
+.dense{--pad:18px;--gap:14px;--r-l:18px;--fs-h2:16px;--fs-big:32px;--row:8px}
+
+/* 5. 数字：一张卡一个 big；一排小数字用 tiles，中间不画框 */
+.lab,.sub{font-size:var(--fs-s);line-height:20px;color:var(--ink2)}.sub{margin-top:4px}
+.big,.val{font-family:var(--mono);font-weight:var(--fw-n);color:var(--ink-s)}.big{font-size:var(--fs-big);line-height:1.12;letter-spacing:-.03em;margin:6px 0}.val{font-size:var(--fs-val);line-height:1.4;margin-top:4px}
+.big:is(.g-good,.g-warn,.g-crit),.val:is(.g-good,.g-warn,.g-crit){color:var(--c)}.g-good{--c:var(--good-ink)}.g-warn{--c:var(--warn-ink)}.g-crit{--c:var(--crit-ink)}
+.tiles{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:16px}.tile{min-width:0}*+.tiles{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.head+.tiles{margin-top:0;padding-top:0;border-top:0}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 72px;align-items:center}.hero>.tiles{grid-column:1/-1}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:calc(var(--row) - 3px) 0;border-top:1px solid var(--line);font-size:var(--fs-m)}.head+.kv,.ringrow .kv:first-child{border-top:0}.kv>span:first-child{color:var(--ink2);white-space:nowrap}.kv>span:last-child{font-family:var(--mono);color:var(--c,var(--ink-s));text-align:right}
+
+/* 6. 状态标签和提醒条 */
+.pills{display:inline-flex;flex-wrap:wrap;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:1px 10px;border-radius:999px;font-size:var(--fs-s);white-space:nowrap;background:var(--shade);color:var(--ink)}
+.pill.good{background:var(--good-bg);color:var(--good-ink)}.pill.warn{background:var(--warn-bg);color:var(--warn-ink)}.pill.crit{background:var(--crit-bg);color:var(--crit-ink)}.pill.solid{background:var(--accent);color:var(--halo);font-weight:var(--fw-b)}
+.notice{border-radius:var(--r);padding:12px var(--pad);margin:0 0 var(--gap);color:var(--ink)}.notice b{margin-right:10px;font-weight:var(--fw-b);color:var(--warn-ink)}.notice.crit{border-color:var(--crit)}.notice.crit b{color:var(--crit-ink)}.notice:empty{display:none}
+details.notice{margin:0 0 var(--gap)}details.notice>summary{color:var(--ink);font-size:var(--fs)}details.notice>summary .pill{margin-left:10px}details.notice>:nth-child(2){margin-top:12px}
+.no{display:inline-grid;place-content:center;min-width:22px;height:22px;padding:0 5px;margin-right:8px;border-radius:99px;background:var(--shade);color:var(--ink);font:var(--fw) var(--fs-xs)/1 var(--mono)}
+.steps{list-style:none;margin:0;padding:0}.steps>li{display:grid;grid-template-columns:auto 176px minmax(0,1fr) auto;gap:4px 8px;align-items:baseline;padding:var(--row) 0;border-top:1px solid var(--line)}.steps>li:first-child{border-top:0;padding-top:0}.steps>li:last-child{padding-bottom:0}
+.steps time{font:var(--fw) var(--fs-s)/20px var(--mono);color:var(--ink2)}.steps b{font-weight:var(--fw-b);color:var(--ink-s)}.steps p{font-size:var(--fs-s);color:var(--ink2)}.steps .done b{color:var(--ink2);font-weight:var(--fw)}.steps .now .no{background:var(--accent);color:var(--halo)}.steps .now time{color:var(--accent)}
+
+/* 7. 表格和记录：数字右对齐，第一列左对齐 */
+table{border-collapse:collapse;width:100%}
+th,td{text-align:right;padding:var(--row) 0 var(--row) 16px;border-top:1px solid var(--line);white-space:nowrap}td{font:var(--fw) var(--fs-m)/1.5 var(--mono)}
+th{font-weight:var(--fw);font-size:var(--fs-s);color:var(--ink2);border-top:0;padding-top:0}
+th:first-child,td:first-child{text-align:left;padding-left:0}td:first-child{color:var(--ink-s)}td.text{font-family:var(--font)}tr:hover>td{background:var(--line)}tr.sum>td{color:var(--ink-s);font-weight:var(--fw-b)}
+td.wrap{font-family:var(--font);text-align:left;white-space:normal}td.wrap>:is(b,span:not(.no)){display:block}td.wrap>b{font-weight:var(--fw-b);color:var(--ink-s)}th.wrap{text-align:left}tr.hit>td{background:var(--shade);color:var(--ink-s)}tr.hit>td:first-child{box-shadow:-12px 0 var(--shade)}tr.hit>td:last-child{box-shadow:12px 0 var(--shade)}.scroll:has(tr.hit){margin:0 -12px;padding:0 12px}.hit .no{background:var(--line-s)}
+.scroll{overflow-x:auto}
+/* tall：写在 table 上，表格太长时在卡片里上下滚。要分 thead 和 tbody，--n 是列数（要自己定列宽就写 --cols），--h 是滚动区的高。
+   只有 tbody 在滚，表头在外面；滚动条放在卡片的留白里，不占表格的宽；底边变淡说明下面还有，滚到底就没有了。
+   横线两头淡出、高亮带圆角并伸出去一点，右边才不会和滚动条之间切出一道硬边 */
+.tall,.tall :is(thead,tbody,tr){display:grid;grid-column:1/-1;grid-template-columns:subgrid}.tall{grid-template-columns:var(--cols,minmax(0,1fr) repeat(calc(var(--n) - 1),auto))}.tall :is(th,td):not(:first-child){padding-left:32px}.tall td{align-content:center;border:0}
+.tall tr{position:relative}.tall tr::before{content:"";position:absolute;inset:0 -8px;z-index:-1;border-radius:10px}.tall tbody tr:hover::before{background:var(--line)}.tall tr.hit::before{background:var(--shade)}.tall tr>td{background:none!important;box-shadow:none!important}
+.tall tr+tr::after,.tall thead::after{content:"";position:absolute;inset:0 -8px auto;height:1px;background:linear-gradient(90deg,#0000,var(--line) 32px,var(--line) calc(100% - 64px),#0000)}.tall thead{position:relative}.tall thead::after{inset:auto -8px 0;background:linear-gradient(90deg,#0000,var(--line-s) 32px,var(--line-s) calc(100% - 64px),#0000)}
+.tall tbody{max-height:var(--h,360px);overflow:hidden auto;scrollbar-gutter:stable;margin:0 calc(6px - var(--pad)) 0 -12px;padding:0 calc(var(--pad) - 16px) 0 12px;-webkit-mask:var(--fade);mask:var(--fade);--fade:linear-gradient(#000 calc(100% - var(--more)),#0000),linear-gradient(#000 0 0) 100% 0/10px 100% no-repeat;animation:more linear;animation-timeline:scroll(self)}
+@property --more{syntax:"<length>";inherits:false;initial-value:0px}@keyframes more{0%,90%{--more:56px}to{--more:0px}}
+:is(.scroll,.tall tbody)::-webkit-scrollbar{width:10px;height:10px}:is(.scroll,.tall tbody)::-webkit-scrollbar-track{background:none}:is(.scroll,.tall tbody)::-webkit-scrollbar-button{display:none}
+.tall tbody{isolation:isolate}:is(.scroll,.tall tbody)::-webkit-scrollbar-thumb{border:3px solid #0000;border-radius:99px;background:var(--thumb,var(--line-s)) padding-box}:is(.scroll,.tall tbody)::-webkit-scrollbar-thumb:hover{background-color:var(--ink2)}:is(.scroll,.tall tbody)::-webkit-scrollbar-thumb:active{background-color:var(--accent)}
+@supports not selector(::-webkit-scrollbar){.scroll,.tall tbody{scrollbar-width:thin;scrollbar-color:var(--line-s) #0000}}
+.feed>div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 16px;align-items:baseline;padding:var(--row) 0;border-top:1px solid var(--line);font-size:var(--fs-m)}.feed>div:first-child{border-top:0;padding-top:0}.feed time{font:var(--fw) var(--fs-s)/20px var(--mono);color:var(--ink2)}
+
+/* 8. 按钮、分段切换、输入框 */
+.btn{font:inherit;font-size:var(--fs-m);padding:5px 16px;border:1px solid var(--line-s);border-radius:999px;background:none;color:var(--ink);cursor:pointer}.btn:hover{border-color:var(--ink2);color:var(--ink-s)}
+.btn.main{background:var(--accent);border-color:var(--accent);color:var(--halo);font-weight:var(--fw-b)}.btn.danger{border-color:var(--crit);color:var(--crit-ink)}.btn:disabled,.field:disabled{opacity:.5;cursor:default}
+.seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--edge);border-radius:999px}.seg>*{font:var(--fw) var(--fs-s)/1.6 var(--font);padding:2px 11px;border:0;border-radius:999px;background:none;color:var(--ink2);text-decoration:none;cursor:pointer}.seg>:hover{color:var(--ink-s)}
+.seg>:is(.on,[aria-pressed=true],[aria-current]){background:var(--shade);color:var(--ink-s)}
+a.btn{text-decoration:none}.addr{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:var(--fs-m)}.addr .num{overflow-wrap:anywhere}
+.pick{display:flex;flex-wrap:wrap;gap:8px}.pick label{display:inline-flex;align-items:center;gap:8px;padding:3px 13px;border:1px solid var(--line-s);border-radius:999px;font-size:var(--fs-s);color:var(--ink2);cursor:pointer}.pick label:hover,.pick label:has(:checked){color:var(--ink-s)}.pick label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.pick input{appearance:none;width:11px;height:11px;margin:0;border:1px solid var(--k,var(--s1));border-radius:3px;outline:0;cursor:pointer}.pick input:checked{background:var(--k,var(--s1))}
+.field{font:var(--fw) var(--fs-m)/1.5 var(--mono);padding:4px 10px;border:1px solid var(--line-s);border-radius:var(--r-s);background:var(--halo);color:var(--ink-s)}
+
+/* 9. 进度条：i 是填充，s 是淡色的底层（总数、区间），u 是界线，data-l 是界线下面的字（加 up 写在上面），em 是现在的位置。split 是两部分占比，time 是时间进度，界线的字放上面 */
+.bar{position:relative;height:6px;border-radius:99px;background:var(--track);margin:10px 0 2px}
+.bar>i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--accent)}
+.bar>u{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--ink2);text-decoration:none}.bar>u::after{content:attr(data-l);position:absolute;top:18px;left:0;transform:translateX(-50%);font:var(--fw) var(--fs-xs)/16px var(--mono);color:var(--ink2);white-space:nowrap}
+.bar>em{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:var(--ink-s);border:3px solid var(--halo);transform:translate(-50%,-50%)}
+.bar>s{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--accent);opacity:.35}.bar>u.up::after{top:-22px}
+.bar.split{background:var(--s2)}.bar.split>i{border-radius:99px 0 0 99px}.bar.time{margin:42px 0 10px}.bar.time>u::after{top:-20px}
+.stack{display:flex;gap:2px;height:10px;margin:10px 0}.stack i{background:var(--k);border-radius:2px;min-width:2px}.stack i:first-child{border-radius:99px 2px 2px 99px}.stack i:last-child{border-radius:2px 99px 99px 2px}
+.track{display:flex;gap:3px;height:28px;margin:4px 0 8px}.track i{flex:1;border-radius:3px;background:var(--s1);opacity:.6}.track i:hover{opacity:1}.track i:is(.warn,.crit){opacity:1;background:var(--warn)}.track i.crit{background:var(--crit)}
+.track i.none{opacity:1;background:none;box-shadow:inset 0 0 0 1px var(--line-s)}.key i.sq{width:9px;height:9px}.key i.none{background:none;box-shadow:inset 0 0 0 1px var(--ink2)}
+.barwrap{padding-bottom:30px}.ends{display:flex;justify-content:space-between;gap:12px;font:var(--fw) var(--fs-s)/20px var(--mono);color:var(--ink2)}
+
+/* 10. 图表：画图代码在 blog-charts.js。线宽 1.6，单条线下面铺一层淡色，网格 --grid；柱子和第二条线用 --s2；悬停提示用 tip */
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:20px 32px}
+figure{margin:0;min-width:0;position:relative}figure svg{display:block;width:100%;height:auto;overflow:visible}figure svg text{font:var(--fw) var(--fs-xs) var(--mono);fill:var(--ink2);paint-order:stroke;stroke:var(--halo);stroke-width:3px;stroke-linejoin:round}figure svg text:is(.mark,.end){fill:var(--ink-s)}
+figcaption{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;font-size:var(--fs-m);margin-bottom:8px}figcaption .key+.key{margin:0}figcaption .seg{margin-left:auto}
+.key{display:inline-flex;align-items:center;gap:7px;color:var(--ink2);font-size:var(--fs-s)}.key+.key{margin-left:14px}.key i{width:10px;height:3px;border-radius:2px;background:var(--k,var(--s1))}
+.tip{position:fixed;pointer-events:none;background:var(--surface);border:1px solid var(--line-s);border-radius:var(--r-s);padding:7px 11px;font:var(--fw) var(--fs-s)/22px var(--mono);color:var(--ink-s);white-space:nowrap;z-index:9;display:none}.tip div{display:flex;justify-content:space-between;gap:18px}.tip b{font-weight:var(--fw)}.tip i{display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:2px}
+.cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-rows:100%;gap:12px;height:256px}.cols>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font:var(--fw) var(--fs-xs)/18px var(--mono);color:var(--ink2)}.cols b{font-size:var(--fs);font-weight:var(--fw);color:var(--ink-s)}.cols i{width:100%;max-width:38px;margin:6px 0 8px;border-radius:5px 5px 0 0;background:var(--s1);opacity:.85}
+.lane{display:grid;grid-template-columns:170px minmax(0,1fr) 96px;gap:20px;align-items:center;border-top:1px solid var(--line)}.head+.lane{border-top:0}.lane b{display:block;font-weight:var(--fw-b);color:var(--ink-s)}.lane>:nth-child(3){text-align:right}.lane .val{margin:0;font-size:19px}.lane.axis{align-items:start;padding-top:6px}
+.tile figure{margin-top:8px}
+.ring{width:184px;flex:none}.ring .mid{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;pointer-events:none}.ring .val{margin:0;font-size:28px}.ringrow{display:flex;align-items:center;gap:20px 36px}.ringrow>div{flex:1;min-width:0}
+.rank>div{display:grid;grid-template-columns:var(--c1,150px) minmax(0,1fr) var(--c2,156px);gap:4px 20px;align-items:center;padding:var(--row) 0;border-top:1px solid var(--line);font-size:var(--fs-m)}.rank>div:first-child{border-top:0;padding-top:0}.rank>div:last-child{padding-bottom:0}
+.rank b{display:block;font-weight:var(--fw-b);color:var(--ink-s)}.rank>div>:last-child{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--ink-s)}.rank .bar{height:10px;margin:0;border-radius:4px}.rank .bar>:is(i,s){border-radius:4px}.rank .sum{font-weight:var(--fw-b);color:var(--ink-s)}.rank .sum>.g-good{color:var(--good-ink)}.rank .sum>.g-crit{color:var(--crit-ink)}
+.fall{position:relative;align-self:stretch;min-height:22px;background:linear-gradient(var(--line-s),var(--line-s)) var(--z,0) 0/1px 100% no-repeat}.fall>i{position:absolute;top:4px;bottom:4px;border-radius:3px;opacity:.85}.fall>i.thin{top:calc(50% - 1px);bottom:auto;height:2px;background:var(--line-s);opacity:1}.fall>u{position:absolute;top:calc(100% - 4px);height:calc(2*var(--row) + 9px);width:1px;background:var(--ink2);opacity:.6}.fall>em{position:absolute;top:50%;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px var(--halo);transform:translate(-50%,-50%)}
+.mini{display:inline-grid;grid-template-columns:72px minmax(46px,auto);gap:12px;align-items:center}.mini::before{content:"";height:6px;border-radius:99px;background:linear-gradient(90deg,var(--s1) var(--v),var(--track) 0)}td figure{width:96px;margin-left:auto}tr.off>td{color:var(--ink2)}
+.blank{display:grid;place-content:center;justify-items:center;gap:4px;min-height:180px;padding:16px;border:1px dashed var(--line-s);border-radius:var(--r);font-size:var(--fs-s);color:var(--ink2);text-align:center}.blank b{font-size:var(--fs);font-weight:var(--fw-b);color:var(--ink-s)}.blank.crit b{color:var(--crit-ink)}
+.blank.wait{border:0;background:linear-gradient(90deg,var(--track) 25%,var(--line-s) 50%,var(--track) 75%) 0/200% 100%;animation:wait 1.8s linear infinite}@keyframes wait{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){.blank.wait{animation:none}}
+
+/* 11. 折叠和页脚 */
+details{margin-top:16px}summary{cursor:pointer;color:var(--ink2);font-size:var(--fs-m)}summary:hover{color:var(--ink-s)}
+.foot{font-size:var(--fs-s);color:var(--ink2);line-height:1.75}.foot ul{margin:4px 0 0;padding-left:18px}
+/* 浏览量脚标：放在 .foot 里最前面，靠右；配合 views.js */
+.views{float:right;display:inline-flex;align-items:center;gap:7px;margin-left:40px;white-space:nowrap;font-size:var(--fs-s);line-height:24px;color:var(--ink2)}.views b{font:var(--fw) var(--fs-s)/24px var(--mono);font-variant-numeric:tabular-nums;color:var(--ink-s)}.views svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+@media(max-width:980px){main{width:calc(100% - 40px)}.cards,.two,.two.even,.hero{grid-template-columns:minmax(0,1fr)}.hero{gap:20px}.tiles{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){main{width:calc(100% - 24px)}:root{--pad:16px;--gap:12px;--r-l:18px;--fs-h1:26px;--fs-big:34px}header{flex-direction:column;align-items:flex-start}.meta{justify-items:start}.charts{grid-template-columns:1fr}.lane{grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding-top:10px}.lane figure{grid-area:2/1/3/3}.lane.axis{padding-top:4px}.cols{gap:5px}.ringrow{flex-direction:column}.ringrow>div{width:100%}.rank>div{grid-template-columns:minmax(0,1fr) auto}.rank>div>:nth-child(2){grid-area:2/1/3/3}}
+/* board-style end */
+
+/* 这个页面自己的部分：只有模板页的说明用到，做新看板时整段删掉 */
+.why{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:44px 0 14px}.why h3{margin:0;font-size:var(--fs-h2)}.why p{color:var(--ink2);flex:1 1 420px}.why code{margin:0 5px;font:var(--fw) var(--fs-s) var(--mono);color:var(--accent)}
+.out>:nth-last-child(1 of :not(script)){margin-bottom:0}.group{margin:72px 0 -20px;padding-top:20px;border-top:1px solid var(--line-s);font-size:26px;scroll-margin-top:20px}
+.toc{display:flex;flex-wrap:wrap;gap:8px}.toc a{padding:6px 16px;border:1px solid var(--edge);border-radius:999px;text-decoration:none}
+.swatch{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.swatch i{display:block;height:36px;border-radius:var(--r-s);margin-bottom:6px;background:var(--k)}
+</style>
+<script>
+/* board-style charts start：画图代码，不要手改，用 board.py sync 更新 */
+/* 画图代码，不依赖别的库。写 plot('名字',{…})，画到 <figure data-chart="名字"> 里；宽度变了、折叠打开了会自己重画。
+   时间一律用秒，按新加坡时间显示。颜色写变量名，例如 '--s1'。
+
+   type 不写 = 时间图。一张图可以叠这些：
+     series:[{name,color,pts:[[秒,值],…],step,sign}]   线。值写 null 就断开；step 阶梯线；sign 按正负分绿红（只给盈亏用）
+     bars:{name,pts,up,down}                            柱。up、down 是正负两边的颜色
+     stack:{names,colors,pts:[[秒,值1,值2,…],…]}        堆叠柱
+     candles:[[秒,开,高,低,收],…]                       K 线
+     gap:1              给前两条线中间的差上色，谁在上面用谁的颜色
+     refs:[[值,'名字','--warn'],…]                      横的虚线
+     marks:[[秒,'名字'],…]                              竖的事件线，字挤了会自动换行错开
+     bands:[[从,到,'名字','--s2'],…]                    底色时段，颜色可不写
+     strips:[[从,到,'名字','--warn'],…]                 贴着零线的短条，说明某一段在发生什么，名字在读数里
+     gems:[[秒,'名字','--ink2'],…]                      零线上的菱形，标结束或发生的那一刻
+     ticks:[秒,…]                                       图底下的短竖线，标很多次重复的事，比如每次资金费结算
+     fmt 数字写法   from/to 时间范围   h 画图区高度   zero:false 纵轴不从 0 开始   end:1 线尾写数值
+     tip:秒=>['一行字',['--s1','名字','值'],…]          读数要写的和线上的数不一样时用，自己给每一行
+     panels:[{…},{…}]   几层图共用一个时间轴，每层写上面这些，再加 name
+     empty:'一个都没选'  没有线可画时写什么，不写就是“还没有数据”
+     clean:1 不画横格线，只留零线和左边的刻度   plain:1 不写坐标（小图用）   axis:1 只写日期那一行
+   type:'ring'    {parts:[{name,v,color}],total,big,sub}   环形
+   type:'fall'    {rows:[['名字',值],…,['合计']]}           瀑布。不写值的那行是到这里为止的合计
+   type:'pair'    {rows:[['名字',前,后],…],names:['前','后']}   前后对比
+   type:'dots'    {pts:[[x,y,'名字'],…],x:{name,fmt,log},y:{…}}   散点 */
+const plot = (() => {
+  const TZ = 28800, DAY = 86400, HOUR = 3600;
+  const STEPS = [300, 900, 1800, HOUR, 2 * HOUR, 3 * HOUR, 6 * HOUR, 12 * HOUR, DAY, 2 * DAY, 3 * DAY, 5 * DAY, 7 * DAY, 14 * DAY, 30 * DAY, 60 * DAY, 90 * DAY, 180 * DAY, 365 * DAY];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const iso = t => new Date((t + TZ) * 1e3).toISOString();
+  const plainNum = v => v.toLocaleString('en', Math.abs(v) < 1 ? { maximumSignificantDigits: 3 } : { maximumFractionDigits: 2 }).replace('-', '−');
+  const col = c => `var(${c})`;
+  const n1 = v => v.toFixed(1);
+  const textW = s => [...String(s)].reduce((w, c) => w + (c.charCodeAt(0) > 255 ? 13.5 : 7.9), 0);
+  const ok = v => v !== null && v !== undefined && Number.isFinite(v);
+  let uid = 0;
+
+  /* 提示框：整页共用一个，跟着鼠标，不会跑出窗口 */
+  let box;
+  const show = (html, cx, cy) => {
+    if (!box) { box = document.createElement('div'); box.className = 'tip'; document.body.append(box); addEventListener('scroll', hide, { passive: true, capture: true }); }
+    box.innerHTML = html; box.style.display = 'block';
+    const w = box.offsetWidth, h = box.offsetHeight;
+    box.style.left = Math.max(8, cx + 16 + w > innerWidth - 8 ? cx - w - 16 : cx + 16) + 'px';
+    box.style.top = Math.max(8, Math.min(cy - h / 2, innerHeight - h - 8)) + 'px';
+  };
+  const hide = () => { if (box) box.style.display = 'none'; };
+  const row = (c, name, v) => `<div><span><i style="background:${col(c)}"></i>${esc(name)}</span><b>${esc(v)}</b></div>`;
+  /* 任何带 data-tip 的东西，鼠标停上去就显示它的字，换行用 \n */
+  document.addEventListener('pointermove', e => {
+    const t = e.target.closest?.('[data-tip]');
+    if (t) show(esc(t.dataset.tip).replace(/\n/g, '<br>'), e.clientX, e.clientY);
+    else if (box && !e.target.closest?.('svg[data-time]')) hide();
+  });
+
+  /* 坐标刻度：取 1、2、5 的整倍数。不用 2.5，不然只写一位小数时 0.25 会写成 0.3 */
+  const nice = (lo, hi, n = 4) => {
+    const raw = (hi - lo) / n || 1, mag = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 5, 10].map(k => k * mag).find(s => s >= raw * .999);
+    const a = Math.floor(lo / st + 1e-9) * st, b = Math.ceil(hi / st - 1e-9) * st, out = [];
+    for (let i = 0; a + i * st <= b + st / 2; i++) { const v = a + i * st; out.push(Math.abs(v) < st / 1e6 ? 0 : +v.toPrecision(12)); }
+    return out;
+  };
+  const near = (pts, t) => {
+    let lo = 0, hi = pts.length - 1;
+    while (hi - lo > 1) { const m = lo + hi >> 1; if (pts[m][0] < t) lo = m; else hi = m; }
+    return Math.abs(pts[lo][0] - t) <= Math.abs(pts[hi][0] - t) ? lo : hi;
+  };
+  /* 柱子：靠 0 的一头是平的，另一头圆角 */
+  const barPath = (x, w, y0, y1) => {
+    const r = Math.min(3, w / 2, Math.abs(y1 - y0)), s = y1 < y0 ? 1 : -1;
+    return `M${n1(x)} ${n1(y0)}V${n1(y1 + s * r)}Q${n1(x)} ${n1(y1)} ${n1(x + r)} ${n1(y1)}H${n1(x + w - r)}Q${n1(x + w)} ${n1(y1)} ${n1(x + w)} ${n1(y1 + s * r)}V${n1(y0)}Z`;
+  };
+
+  function time(el, o) {
+    const W = Math.max(200, el.clientWidth), plain = o.plain, ps = o.panels || [o], many = ps.length > 1;
+    const lists = p => [...(p.series || []).map(s => s.pts), ...[p.bars?.pts, p.stack?.pts, p.candles].filter(Boolean)];
+    let a = o.from ?? Infinity, b = o.to ?? -Infinity;
+    if (!ok(a) || !ok(b)) for (const p of ps) for (const l of lists(p)) if (l.length) { if (o.from === undefined) a = Math.min(a, l[0][0]); if (o.to === undefined) b = Math.max(b, l.at(-1)[0]); }
+    if (a === b) { a -= HOUR; b += HOUR; }
+    if (!(b > a) || !o.axis && !ps.some(p => lists(p).some(l => l.some(q => ok(q[1]))))) { el.innerHTML = `<div class="blank"><b>${esc(o.empty || '还没有数据')}</b></div>`; return; }
+    const cut = l => l.filter(p => p[0] >= a && p[0] <= b);
+    const L = plain || o.axis ? 0 : o.left || 64, end = ps.some(p => p.end), R = plain || o.axis ? 0 : end ? 74 : 14;
+    const blocks = Math.max(0, ...ps.flatMap(p => [p.bars?.pts, p.stack?.pts, p.candles].filter(Boolean).map(l => cut(l).length)));
+    const slot = blocks ? (W - L - R) / blocks : 0, bw = Math.max(1.5, Math.min(34, slot * .62)), inset = blocks ? Math.min(slot, 40) / 2 : 0;
+    const x = t => L + inset + (t - a) / (b - a) * (W - L - R - 2 * inset);
+
+    const step = STEPS.find(s => (s >= DAY || b - a <= 4 * DAY) && (b - a) / s * (s < DAY ? 66 : 72) <= W - L - R) || STEPS.at(-1), ticks = [];
+    for (let t = Math.ceil((a + TZ) / Math.min(step, DAY)) * Math.min(step, DAY) - TZ; t <= b; t += step) ticks.push(t);
+    const tickText = (t, y) => { const X = x(t); return `<text x="${n1(X)}" y="${y}" text-anchor="${X < L + 20 ? 'start' : X > W - R - 20 ? 'end' : 'middle'}">${(t + TZ) % DAY ? iso(t).slice(11, 16) : iso(t).slice(5, 10)}</text>`; };
+    if (o.axis) { el.innerHTML = `<svg viewBox="0 0 ${W} 18" aria-hidden="true">${ticks.map(t => tickText(t, 13)).join('')}</svg>`; return; }
+
+    /* 事件的字：从上往下找第一行放得下的 */
+    const rows = [], caps = [], marks = (o.marks || []).filter(m => m[0] >= a && m[0] <= b).map(m => {
+      const X = x(m[0]), w = textW(m[1]), left = X + w + 8 > W, s = left ? X - w - 6 : X, e = left ? X : X + w + 12;
+      let r = rows.findIndex(list => list.every(q => e < q[0] || s > q[1])); if (r < 0) r = rows.push([]) - 1; rows[r].push([s, e]);
+      return { X, r, left, text: m[1] };
+    });
+    let yy = marks.length ? rows.length * 19 + 6 : plain ? 4 : 10, g = '', back = '', defs = '';
+    const top = yy, hits = [];
+    ps.forEach((p, k) => {
+      if (many) { yy += k ? 20 : 0; caps.push([yy - 2, yy + 17, L + textW(p.name || '') + 4]); g += `<text x="${L}" y="${yy + 11}" class="cap">${esc(p.name || '')}</text>`; yy += 23; }
+      const h = p.h || (many ? 120 : plain ? 46 : 222), f = p.fmt || o.fmt || plainNum, y0 = yy, id = 'p' + ++uid;
+      const S = (p.series || []).map(s => ({ ...s, pts: cut(s.pts) })).filter(s => s.pts.length), B = p.bars && { ...p.bars, pts: cut(p.bars.pts) }, K = p.stack && { ...p.stack, pts: cut(p.stack.pts) }, C = p.candles && cut(p.candles);
+      const vals = [...S.flatMap(s => s.pts.map(q => q[1])), ...(B ? B.pts.map(q => q[1]) : []), ...(K ? K.pts.map(q => q.slice(1).reduce((m, v) => m + (v || 0), 0)) : []), ...(C ? C.flatMap(q => [q[2], q[3]]) : []), ...(p.refs || []).map(r => r[0])].filter(ok);
+      const zero = p.zero ?? !C; let lo = Math.min(...(zero ? [0] : []), ...vals), hi = Math.max(...(zero ? [0] : []), ...vals); if (!ok(lo) || !ok(hi)) lo = 0, hi = 1; if (hi === lo) hi = lo + 1;
+      const tv = nice(lo, hi, h < 150 ? 3 : 4); if (!plain) { lo = tv[0]; hi = tv.at(-1); }
+      const y = v => y0 + (hi - v) / (hi - lo) * h, base = y(Math.min(hi, Math.max(lo, 0)));
+      const segs = s => s.pts.reduce((r, q) => { if (!ok(q[1])) r.push([]); else r.at(-1).push(q); return r; }, [[]]).filter(r => r.length);
+      const path = (s, seg) => seg.map((q, i) => i ? (s.step ? `H${n1(x(q[0]))}V${n1(y(q[1]))}` : `L${n1(x(q[0]))} ${n1(y(q[1]))}`) : `M${n1(x(q[0]))} ${n1(y(q[1]))}`).join('');
+      const area = (s, to) => segs(s).map(r => `${path(s, r)}V${n1(to)}H${n1(x(r[0][0]))}Z`).join('');
+
+      /* 写在图里的字：几个位置里挑离线、离别的字最远的 */
+      const busy = (p.refs || []).map(r => [L, W - R, y(r[0])]), lines = S.flatMap(s => segs(s).flatMap(r => r.map((q, i) => { const n = r[i + 1] || q; return [x(q[0]), x(n[0]), y(q[1]), y(s.step ? q[1] : n[1])]; })));
+      const place = (text, spots) => {
+        const w = textW(text), best = spots.map(([X, Y, anchor]) => {
+          const x0 = anchor === 'end' ? X - w : anchor === 'middle' ? X - w / 2 : X, x1 = x0 + w, mid = Y - 4; let d = Y < y0 + 10 || Y > y0 + h - 2 ? 2 : 99;
+          for (const [a0, a1, v0, v1] of lines) if (a1 >= x0 && a0 <= x1) d = Math.min(d, mid >= Math.min(v0, v1) && mid <= Math.max(v0, v1) ? 0 : Math.min(Math.abs(mid - v0), Math.abs(mid - v1)));
+          for (const [a0, a1, v] of busy) if (a1 >= x0 && a0 <= x1) d = Math.min(d, Math.abs(mid - v));
+          return { X, Y, anchor, x0, x1, mid, d: Math.min(d, 10) };
+        }).reduce((q, r) => r.d > q.d ? r : q);
+        busy.push([best.x0, best.x1, best.mid]);
+        return `<text x="${n1(best.X)}" y="${n1(best.Y)}" text-anchor="${best.anchor}">${esc(text)}</text>`;
+      };
+      let bandText = '';
+      const refText = [...(p.refs || [])].map(([v, name]) => { const Y = y(v); return place(name, [[L + 6, Y - 6, 'start'], [L + 6, Y + 16, 'start'], [W - R - 6, Y - 6, 'end'], [W - R - 6, Y + 16, 'end']]); }).join('');
+      for (const [f0, t0, name, c] of p.bands || []) { const X0 = Math.max(L, x(Math.max(a, f0))), X1 = Math.min(W - R, x(Math.min(b, t0))); if (X1 > X0) back += `<rect x="${n1(X0)}" width="${n1(X1 - X0)}" y="${y0}" height="${h}" fill="${col(c || '--ink2')}" opacity="${c ? .2 : .09}"/>`, bandText += name && X1 - X0 > textW(name) + 8 ? place(name, [y0 + h - 8, y0 + 17, y0 + h / 2].map(Y => [(X0 + X1) / 2, Y, 'middle'])) : ''; }
+      if (plain) { back += ticks.filter(t => !((t + TZ) % DAY)).map(t => `<line x1="${n1(x(t))}" x2="${n1(x(t))}" y1="0" y2="${y0 + h + 4}" stroke="var(--grid)"/>`).join(''); if (S[0] && zero) back += `<line x1="${n1(x(S[0].pts[0][0]))}" x2="${n1(x(S[0].pts.at(-1)[0]))}" y1="${n1(base)}" y2="${n1(base)}" stroke="var(--line-s)"/>`; }
+      else back += tv.map(v => `${p.clean && v ? '' : `<line x1="${L}" x2="${W - R}" y1="${n1(y(v))}" y2="${n1(y(v))}" stroke="var(--${v ? 'grid' : 'line-s'})"/>`}<text x="${L - 8}" y="${n1(y(v) + 4)}" text-anchor="end">${esc(f(v))}</text>`).join('');
+
+      let m = '';
+      if (B) m += B.pts.filter(q => q[1]).map(q => `<path d="${barPath(x(q[0]) - bw / 2, bw, base, y(q[1]))}" fill="${col(q[1] > 0 ? B.up || '--s2' : B.down || B.up || '--s2')}" opacity=".8"/>`).join('');
+      if (K) m += K.pts.map(q => { let s = 0; const last = q.reduce((l, v, i) => i && v ? i : l, -1); return q.slice(1).map((v, i) => { if (!v) return ''; const from = y(s), to = y(s += v), X = x(q[0]) - bw / 2, hh = Math.max(.5, from - to - (i + 1 === last ? 0 : 1.5)); return i + 1 === last ? `<path d="${barPath(X, bw, from, from - hh)}" fill="${col(K.colors[i])}"/>` : `<rect x="${n1(X)}" width="${n1(bw)}" y="${n1(from - hh)}" height="${n1(hh)}" fill="${col(K.colors[i])}"/>`; }).join(''); }).join('');
+      if (C) m += C.map(([t, op, hh, ll, cl]) => { const X = x(t), c = col(cl >= op ? '--s1' : '--s2'), t1 = y(Math.max(op, cl)), t2 = y(Math.min(op, cl)); return `<line x1="${n1(X)}" x2="${n1(X)}" y1="${n1(y(hh))}" y2="${n1(y(ll))}" stroke="${c}"/><rect x="${n1(X - bw / 2)}" width="${n1(bw)}" y="${n1(t1)}" height="${n1(Math.max(1.5, t2 - t1))}" rx="1" fill="${c}"/>`; }).join('');
+      if (p.gap && S.length > 1) {
+        /* 两条线断在同样的地方就一段一段涂，不会把没数据的时段也涂上 */
+        const [A, Z] = S, sa = segs(A), sz = segs(Z), both = sa.length === sz.length ? sa.map((r, i) => [r, sz[i]]) : [[sa.flat(), sz.flat()]], over = (s, r) => `${path(s, r)}V${y0}H${n1(x(r[0][0]))}Z`;
+        const shape = both.map(([ra, rz]) => `${path(A, ra)}${[...rz].reverse().map((q, i) => i && Z.step ? `V${n1(y(q[1]))}H${n1(x(q[0]))}` : `L${n1(x(q[0]))} ${n1(y(q[1]))}`).join('')}Z`).join('');
+        defs += `<clipPath id="${id}a"><path d="${both.map(r => over(Z, r[1])).join('')}"/></clipPath><clipPath id="${id}b"><path d="${both.map(r => over(A, r[0])).join('')}"/></clipPath>`;
+        m += `<path d="${shape}" fill="${col(A.color)}" opacity=".2" clip-path="url(#${id}a)"/><path d="${shape}" fill="${col(Z.color)}" opacity=".26" clip-path="url(#${id}b)"/>`;
+      }
+      if (S.some(s => s.sign)) defs += `<clipPath id="${id}u"><rect x="0" y="${y0 - 3}" width="${W}" height="${n1(Math.max(0, base - y0 + 3))}"/></clipPath><clipPath id="${id}d"><rect x="0" y="${n1(base)}" width="${W}" height="${n1(Math.max(0, y0 + h - base + 3))}"/></clipPath>`;
+      if (S.length === 1 && !S[0].sign && zero && !p.bands?.some(q => q[3])) m += `<path d="${area(S[0], base)}" fill="${col(S[0].color)}" opacity=".13"/>`;
+      m += (p.refs || []).map(([v, , c]) => `<line x1="${L}" x2="${W - R}" y1="${n1(y(v))}" y2="${n1(y(v))}" stroke="${col(c || '--warn')}" stroke-dasharray="5 4"/>`).join('');
+      m += [...S].reverse().map(s => { const d = segs(s).map(r => path(s, r)).join(''), ln = (c, extra = '') => `<path d="${d}" fill="none" stroke="${col(c)}" stroke-width="1.6" stroke-linejoin="round"${extra}/>`; return s.sign ? [['--good', 'u'], ['--crit', 'd']].map(([c, q]) => `<g clip-path="url(#${id}${q})"><path d="${area(s, base)}" fill="${col(c)}" opacity=".15"/>${ln(c)}</g>`).join('') : ln(s.color); }).join('');
+      const tails = S.map(s => ({ s, q: s.pts.slice().reverse().find(q => ok(q[1])) })).filter(q => q.q).map(({ s, q }) => ({ X: x(q[0]), Y: y(q[1]), v: q[1], c: s.sign ? (q[1] < 0 ? '--crit' : '--good') : s.color })).sort((q, r) => q.Y - r.Y);
+      m += tails.filter(q => !p.gems?.some(z => Math.abs(x(z[0]) - q.X) < 14)).map(q => `<circle cx="${n1(q.X)}" cy="${n1(q.Y)}" r="3.5" fill="${col(q.c)}"/>`).join('');
+      const inside = t => t >= a && t <= b;
+      m = (p.strips || []).filter(q => q[1] > a && q[0] < b).map(([f0, t0, , c]) => { const X0 = x(Math.max(a, f0)); return `<rect x="${n1(X0)}" width="${n1(Math.max(2, x(Math.min(b, t0)) - X0))}" y="${n1(base - 4)}" height="8" rx="3" fill="${col(c || '--warn')}" opacity=".45"/>`; }).join('') + m;
+      m += (p.gems || []).filter(q => inside(q[0])).map(([t, name, c]) => { const X = x(t), left = X + textW(name) + 14 > W; return `<path d="M${n1(X)} ${n1(base - 6)}l6 6l-6 6l-6 -6Z" fill="${col(c || '--ink2')}" stroke="var(--halo)" stroke-width="1.5"/><text x="${n1(X + (left ? -11 : 11))}" y="${n1(base + 4.5)}" text-anchor="${left ? 'end' : 'start'}" class="mark">${esc(name)}</text>`; }).join('');
+      m += (p.ticks || []).filter(inside).map(t => `<line x1="${n1(x(t))}" x2="${n1(x(t))}" y1="${y0 + h}" y2="${y0 + h + 5}" stroke="var(--ink2)"/>`).join('');
+      if (p.end) { let prev = -99; m += tails.map(q => { prev = Math.max(q.Y + 4, prev + 16); return `<text x="${n1(q.X + 9)}" y="${n1(prev)}" class="end">${esc(f(q.v))}</text>`; }).join(''); }
+      g += m + refText + bandText;
+      hits.push({ S, B, K, C, f, y, strips: p.strips || [] }); yy += h;
+    });
+    const bottom = yy, H = bottom + (plain ? 6 : 27);
+    if (!plain) g += ticks.map(t => tickText(t, H - 4)).join('');
+    /* 事件线碰到每层的标题就断开，不从字上穿过去 */
+    const mline = m => { let d = `M${n1(m.X)} ${m.r * 19 + 4}`; for (const [y0, y1, x1] of caps) if (m.X < x1) d += `V${Math.max(y0, m.r * 19 + 4)}M${n1(m.X)} ${y1}`; return d + 'V' + bottom; };
+    g += marks.map(m => `<path d="${mline(m)}" fill="none" stroke="var(--ink2)" stroke-dasharray="3 3" opacity=".75"/><text x="${n1(m.X + (m.left ? -6 : 6))}" y="${m.r * 19 + 15}" text-anchor="${m.left ? 'end' : 'start'}" class="mark">${esc(m.text)}</text>`).join('');
+    el.innerHTML = `<svg data-time viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${esc(o.name || '')}"><defs>${defs}</defs>${back}${g}<g class="cur" visibility="hidden"><line y1="${top}" y2="${bottom}" stroke="var(--ink2)"/><g></g></g></svg>`;
+
+    /* 读数：竖线停在最近的一个时间点，几层图一起读 */
+    const svg = el.firstChild, cur = svg.querySelector('.cur'), steps = hits.flatMap(q => [...q.S.map(s => s.pts), q.B?.pts, q.K?.pts, q.C].filter(Boolean)).sort((p, q) => q.length - p.length)[0] || [];
+    if (!steps.length) return;
+    const pick = (pts, t) => { if (!pts.length) return null; const q = pts[near(pts, t)], gap = pts.length > 1 ? (pts.at(-1)[0] - pts[0][0]) / (pts.length - 1) : DAY; return Math.abs(q[0] - t) <= gap * 1.5 ? q : null; };
+    let at = -1;
+    const read = (i, cx, cy) => {
+      at = i; const t = o.snap ? o.snap(steps[i][0]) : steps[i][0], X = x(t); // snap：读数取自另一套采样时，把时间换成那一笔的实际时间
+      let html = `<span class="dim">${iso(t).slice(5, 16).replace('T', ' ')}</span>`, dots = '';
+      if (o.tip) html += o.tip(t).map(q => typeof q === 'string' ? `<div>${esc(q)}</div>` : row(...q)).join('');
+      for (const q of hits) {
+        for (const [f0, t0, name, c] of q.strips) if (!o.tip && t >= f0 && t <= t0) html += row(c || '--warn', name, '');
+        for (const s of q.S) { const v = pick(s.pts, t), has = v && ok(v[1]), c = s.sign && has ? (v[1] < 0 ? '--crit' : '--good') : s.color; if (!o.tip) html += row(c, s.name, has ? q.f(v[1]) : '—'); if (has) dots += `<circle cx="${n1(x(v[0]))}" cy="${n1(q.y(v[1]))}" r="4" fill="${col(c)}" stroke="var(--halo)" stroke-width="2"/>`; }
+        if (q.B && !o.tip) { const v = pick(q.B.pts, t); html += row(v && v[1] < 0 ? q.B.down || q.B.up || '--s2' : q.B.up || '--s2', q.B.name, v && ok(v[1]) ? q.f(v[1]) : '—'); }
+        if (q.K && !o.tip) { const v = pick(q.K.pts, t); q.K.names.forEach((name, j) => { html += row(q.K.colors[j], name, v && ok(v[j + 1]) ? q.f(v[j + 1]) : '—'); }); if (v) html += row('--line-s', '合计', q.f(v.slice(1).reduce((m, z) => m + (z || 0), 0))); }
+        if (q.C && !o.tip) { const v = pick(q.C, t); if (v) ['开', '高', '低', '收'].forEach((name, j) => { html += row(v[4] >= v[1] ? '--s1' : '--s2', name, q.f(v[j + 1])); }); }
+      }
+      cur.setAttribute('visibility', 'visible'); cur.firstChild.setAttribute('x1', X); cur.firstChild.setAttribute('x2', X); cur.lastChild.innerHTML = dots;
+      const r = svg.getBoundingClientRect(); show(html, cx ?? r.left + X / W * r.width, cy ?? r.top + r.height / 2);
+    };
+    const off = () => { cur.setAttribute('visibility', 'hidden'); hide(); };
+    svg.onpointermove = e => { const r = svg.getBoundingClientRect(), t = a + ((e.clientX - r.left) / r.width * W - L - inset) / (W - L - R - 2 * inset) * (b - a); const i = near(steps, t); read(i, r.left + x(steps[i][0]) / W * r.width, e.clientY); };
+    svg.onpointerleave = off; svg.onblur = off;
+    svg.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); read(Math.max(0, Math.min(steps.length - 1, at < 0 ? steps.length - 1 : at + d))); } };
+  }
+
+  function ring(el, o) {
+    const r = 76, C = 2 * Math.PI * r, sum = o.parts.reduce((s, p) => s + p.v, 0), total = o.total || sum, f = o.fmt || plainNum, gap = o.parts.filter(p => p.v).length > 1 ? 3 : 0;
+    let at = 0;
+    const arcs = total ? o.parts.filter(p => p.v > 0).map(p => { const len = Math.min(1, p.v / total) * C, s = `<circle cx="92" cy="92" r="${r}" fill="none" stroke="${col(p.color)}" stroke-width="14" stroke-dasharray="${Math.max(1, len - gap).toFixed(2)} ${(C * 2).toFixed(2)}" stroke-dashoffset="${(-at - gap / 2).toFixed(2)}" transform="rotate(-90 92 92)" data-tip="${esc(`${p.name}\n${f(p.v)} · ${(p.v / total * 100).toFixed(1)}%`)}"/>`; at += len; return s; }).join('') : '';
+    el.innerHTML = `<svg viewBox="0 0 184 184" role="img" aria-label="${esc(o.name || '')}"><circle cx="92" cy="92" r="${r}" fill="none" stroke="var(--track)" stroke-width="14"/>${arcs}</svg><div class="mid"><div class="val">${esc(o.big)}</div><div class="lab">${esc(o.sub || '')}</div></div>`;
+  }
+
+  /* 瀑布和前后对比都是“名字 | 图 | 数字”三列，和 rank 用同一套样式 */
+  const span = vals => { const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), w = hi - lo || 1; return v => (v - lo) / w * 100; };
+  function fall(el, o) {
+    const f = o.fmt || plainNum; let at = 0;
+    const rows = o.rows.map(([name, v]) => { if (v === undefined) return { name, v: at, a: 0, b: at, sum: 1 }; const a = at; at = +(at + v).toFixed(10); return { name, v, a, b: at }; }), p = span(rows.flatMap(r => [r.a, r.b]));
+    el.innerHTML = `<div class="rank" style="--z:${p(0).toFixed(2)}%">${rows.map((r, i) => { const l = Math.min(p(r.a), p(r.b)), w = Math.abs(p(r.a) - p(r.b)); return `<div${r.sum ? ' class="sum"' : ''} data-tip="${esc(`${r.name} ${f(r.v)}${r.sum ? '' : `\n到这里 ${f(r.b)}`}`)}"><span>${esc(r.name)}</span><div class="fall"><i style="left:${l.toFixed(2)}%;width:max(2px,${w.toFixed(2)}%);background:${col(r.sum ? '--ink' : r.v < 0 ? '--crit' : '--good')}"></i>${i < rows.length - 1 ? `<u style="left:${p(r.b).toFixed(2)}%"></u>` : ''}</div><span class="${r.sum ? (r.v < 0 ? 'g-crit' : r.v > 0 ? 'g-good' : '') : ''}">${esc(f(r.v))}</span></div>`; }).join('')}</div>`;
+  }
+  function pair(el, o) {
+    const f = o.fmt || plainNum, all = o.rows.flatMap(r => [r[1], r[2]]), p = span(all), c = o.colors || ['--s2', '--s1'];
+    el.innerHTML = `<div class="rank" style="--z:${p(0).toFixed(2)}%">${o.rows.map(([name, a, b]) => `<div data-tip="${esc(`${name}\n${o.names[0]} ${f(a)}\n${o.names[1]} ${f(b)}`)}"><span>${esc(name)}</span><div class="fall"><i class="thin" style="left:${Math.min(p(a), p(b)).toFixed(2)}%;width:${Math.abs(p(a) - p(b)).toFixed(2)}%"></i><em style="left:${p(a).toFixed(2)}%;background:${col(c[0])}"></em><em style="left:${p(b).toFixed(2)}%;background:${col(c[1])}"></em></div><span><span class="dim">${esc(f(a))} →</span> ${esc(f(b))}</span></div>`).join('')}</div>`;
+  }
+
+  function dots(el, o) {
+    const W = Math.max(200, el.clientWidth), H = o.h || 290, L = 64, R = 16, T = 28, Bm = 46, X = o.x || {}, Y = o.y || {}, fx = X.fmt || plainNum, fy = Y.fmt || plainNum;
+    const axis = (vals, k, n) => { if (k.log) { const all = []; for (let e = -9; e < 13; e++) for (const q of [1, 2, 5]) all.push(+(q * 10 ** e).toPrecision(3)); const a = all.slice().reverse().find(v => v <= Math.min(...vals)), b = all.find(v => v >= Math.max(...vals) && v > a), t = all.filter(v => v >= a && v <= b), s = Math.log10(b / a); return { t: t.length > n ? t.filter(v => Number.isInteger(+Math.log10(v).toFixed(6))) : t, p: v => Math.log10(v / a) / s }; } const t = nice(Math.min(...(k.zero === false ? [] : [0]), ...vals), Math.max(...vals), n); return { t, p: v => (v - t[0]) / (t.at(-1) - t[0]) }; };
+    const ax = axis(o.pts.map(p => p[0]), X, Math.max(2, Math.min(9, Math.floor((W - L - R) / 70)))), ay = axis(o.pts.map(p => p[1]), Y, Y.log ? 7 : 4), px = v => L + ax.p(v) * (W - L - R), py = v => H - Bm - ay.p(v) * (H - T - Bm);
+    const ref = Y.ref && `<line x1="${L}" x2="${W - R}" y1="${n1(py(Y.ref[0]))}" y2="${n1(py(Y.ref[0]))}" stroke="var(--warn)" stroke-dasharray="5 4"/><text x="${W - R}" y="${n1(py(Y.ref[0]) - 6)}" text-anchor="end">${esc(Y.ref[1])}</text>`;
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.name || '')}">${ay.t.map(v => `<line x1="${L}" x2="${W - R}" y1="${n1(py(v))}" y2="${n1(py(v))}" stroke="var(--grid)"/><text x="${L - 8}" y="${n1(py(v) + 4)}" text-anchor="end">${esc(fy(v))}</text>`).join('')}${ax.t.map(v => `<text x="${n1(px(v))}" y="${H - Bm + 19}" text-anchor="${px(v) > W - R - 20 ? 'end' : 'middle'}">${esc(fx(v))}</text>`).join('')}<text x="${L}" y="13">${esc(Y.name || '')}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${esc(X.name || '')}</text>${ref || ''}${o.pts.map(p => `<g data-tip="${esc(`${p[2] || ''}\n${X.name || ''} ${fx(p[0])}\n${Y.name || ''} ${fy(p[1])}`)}"><circle cx="${n1(px(p[0]))}" cy="${n1(py(p[1]))}" r="12" fill="transparent"/><circle cx="${n1(px(p[0]))}" cy="${n1(py(p[1]))}" r="5" fill="${col(p[3] || '--s1')}" fill-opacity=".75" stroke="var(--halo)" stroke-width="1.5"/></g>`).join('')}</svg>`;
+  }
+
+  const kinds = { time, ring, fall, pair, dots }, live = new Map();
+  const draw = el => { const q = live.get(el), w = el.clientWidth; if (w && w !== q.w) { q.w = w; if (el.matches(':hover')) hide(); try { kinds[q.o.type || 'time'](el, q.o); } catch (e) { console.error(e); } } }; // 一张图画不出来，不能连累页面其他部分
+  const ro = new ResizeObserver(list => list.forEach(e => draw(e.target)));
+  /* 再调一次就是更新：plot('名字',{…新的参数})；plot('名字', null) 清空，之后改窗口大小也不会再画回来 */
+  return (name, o) => document.querySelectorAll(`[data-chart="${name}"]`).forEach(el => { if (!o) { live.delete(el); ro.unobserve(el); el.replaceChildren(); hide(); return; } live.set(el, { o, w: 0 }); draw(el); ro.observe(el); });
+})();
+/* board-style charts end */
+</script>
+<script>
+/* 编的数据，做新看板时删掉，把下面 S.xxx 换成自己的 [[秒,值],…] */
+const S=(()=>{
+ const D=86400,H=3600,at=s=>Date.parse(s+'+08:00')/1e3,now=at('2026-12-30T14:00'),wave=(i,k)=>Math.sin(i/k)+.5*Math.sin(i/k*2.7+k)+.3*((Math.sin(i*12.9898+k)*43758.5453%1+1)%1-.5),run=(n,from,step,f,d=2)=>Array.from({length:n},(_,i)=>[from+i*step,+f(i).toFixed(d)]);
+ const w=(f,d)=>run(169,now-7*D,H,f,d),d7=(f,d)=>run(29,now-7*D,6*H,f,d),T0=at('2026-11-16T00:00'),d18=at('2026-12-17T00:00'),ex1=at('2026-12-23T09:00'),ex2=at('2026-12-29T09:00');
+ const add=run(45,T0,D,i=>[0,900,2600,300,0,1800,120,0,0,2300][i%10]*(i<30?1:.15)|0);let sum=0;
+ /* 抢跑前接近 0，越靠近派息越深，派息后回到 0 附近 */
+ const dip=(from,ex,deep,mid,seed)=>{const n=Math.round((ex-from)/H)+3,r=i=>Math.sin(i*1.7+seed)*.5+Math.sin(i*.61+seed*2)*.5,v=Array.from({length:n},(_,i)=>{const q=i/(n-3);return i>=n-3?-.02*deep:-(q<.35?.03:q<.45?.03+(q-.35)*mid*10:q<.7?mid:q<.72?mid*.6:q<.88?mid*.35:mid*.35+((q-.88)/.12)**2*(1-mid*.35))*deep-r(i)*.03*deep}),lo=Math.min(...v);return v.map((z,i)=>[from+i*H,+(z/lo*-deep).toFixed(2)])};
+ let p=96,s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647-.5,k=Array.from({length:60},(_,i)=>{const o=p,c=o+rnd()*5-(i<30?.35:-.12),h=Math.max(o,c)+Math.abs(rnd())*3,l=Math.min(o,c)-Math.abs(rnd())*3;p=c;return[now-(60-i)*4*H,o,h,l,c]});
+ const T1=at('2026-12-22T21:00'),legs=run(157,T1,300,i=>i<96?.12*wave(i,11):i<112?-.03*(i-96)+.04*wave(i,3):i<132?-.42+.1*wave(i,6):i<136?-.3+(i-131)*.2:i<144?.35-(i-135)*.05:-.12+.05*wave(i,5),3);
+ return{now,ex1,ex2,d18,add,k,legs,at:t=>at((t>'20'?'2026-12-22T':'2026-12-23T')+t),total:add.map(q=>[q[0],sum+=q[1]]),
+  long:w(i=>14+6*wave(i,19),1),short:w(i=>11+4*wave(i+40,23),1),btc:w(i=>i/26+1.2*wave(i,17)),eth:w(i=>i/19+2*wave(i+9,21)),lp:w(i=>(i<40?5.2:i<66?4.4:3)+(i>66?(i-66)/150:0)+.04*wave(i,4)),
+  lock7:d7(i=>26509+[0,0,50,50,112,112,112,166,166,166,166,232,232,232,232,232,232,232,232,232,232,232,232,324,324,324,324,324,324][i],0),px7:d7(i=>9.5-i*.0104+.12*wave(i,4)*(i%28?1:0)),oi7:d7(i=>35.4-i*.518+3*wave(i,5)*(i%28?1:0),1),lp7:d7(i=>i<8?5.17-.01*i:i<12?4.4:i<28?2.95+i*.005:3.11),
+  pnl:w(i=>-60+i*1.05+46*wave(i+30,24),0),vol:run(30,now-29*D-14*H,D,i=>0).map((q,i)=>[q[0],...[9,6,3,2].map((b,j)=>+(b*(1+.45*wave(i+j*7,5))).toFixed(1))]),
+  disc:w(i=>i<60?.05*wave(i,9):i<120?-.45+.08*wave(i,9):-.2-(i-120)**2/1300+.08*wave(i,5)),fund:run(21,now-7*D+2*H,8*H,i=>[.01,.02,.01,0,-.01,-.04,-.1,0,0,.01,.03,.02,-.02,-.08,-.12,-.2,-.24,-.31,-.52,-.88,.04][i]),oa:w(i=>i<140?i*1.55+9*wave(i,12):217-(i-140)*4.4+6*wave(i,9),0),ob:w(i=>i*.24+4*wave(i,15),0),sell:run(42,now-7*D+2*H,4*H,i=>260*wave(i,3.1),0),
+  ven:[1.3,.8,.55,1.9].map((k,j)=>w(i=>k*(i<140?i*.9:126-(i-140)*2.2)+7*wave(i+j*23,11+j*2),1)),
+  dip1:dip(d18,ex1,2.3,.3,1),dip2:dip(d18+5*D,ex2,9.2,.6,4),dip3:dip(d18+5*D,ex2,1.4,.45,7),
+  hourly:Array.from({length:159},(_,i)=>{const d=i/24|0,h=i%24;return[at('2026-12-24T00:00')+i*H,d===2&&h>8&&h<13?null:+Math.max(0,(.012+.03*Math.exp(-(((h-22)%24)**2)/9)+.05*Math.exp(-((h-8)**2)/5))*(1+d*.35+.3*wave(h+d*5,4))).toFixed(3)]}),
+  dots:Array.from({length:46},(_,i)=>{const z=Math.round(50*10**((rnd()+.5)**2*2.3));return[z,+(10+rnd()*9+(z>1000?2:0)).toFixed(2),'0x'+(4096+i*911).toString(16)+'…'+(40960+i*377).toString(16)]})}})();
+</script>
+</head>
+<body>
+<main>
+<nav class="nav"><a href="https://juiceless.cn/zh/boards/">← 全部看板</a><div><a href="#">公告</a><a href="#">GitHub</a></div></nav>
+<header><div><h1>看板模板</h1><p class="dim">juiceless.cn 公开看板的卡片和图都从这里拿，样式和 blog 一致。每一段上面写了什么时候用，点“复制”拿走 HTML 和画图参数。数字都是编的。</p></div>
+<div class="meta"><span class="state on">实时</span><span class="stamp">12/30 14:12 更新</span></div></header>
+<nav class="toc" aria-label="目录"><a href="#num">数字</a><a href="#prog">进度和状态</a><a href="#time">走势图</a><a href="#comp">构成和比较</a><a href="#text">表格和文字</a></nav>
+
+<h2 class="group" id="num">数字</h2>
+
+<div class="why"><h3>大数字卡</h3><p>一页只放一张，放最重要的那个数；右边是它的占比，下面最多 4 个小数字。<code>card hero</code> <code>big</code> <code>bar split</code> <code>tiles</code></p></div>
+<div class="out">
+<section class="card hero">
+<div><div class="lab">已锁仓</div><div class="big">12,480.50</div><div class="dim">约 $118.2K，占总量 6.20%</div></div>
+<div><div class="head"><span class="lab">其中锁 6 个月</span><span class="val side">58.0%</span></div><div class="bar split"><i style="width:58%"></i></div><p class="sub"><span class="key"><i></i>6 个月 7,238</span><span class="key" style="--k:var(--s2)"><i></i>锁到上市 5,242</span></p></div>
+<div class="tiles"><div class="tile"><div class="lab">地址数</div><div class="val">86</div></div><div class="tile"><div class="lab">单地址均值</div><div class="val">145.1</div></div><div class="tile"><div class="lab">单地址中位数</div><div class="val">52.0</div></div><div class="tile"><div class="lab">二级价格</div><div class="val">9.47 USD</div></div></div>
+</section>
+</div>
+
+<div class="why"><h3>一排小数字</h3><p>几个数一样重要、没有主角时用，代替大数字卡。4 到 6 个，个数写在 <code>--n</code>。<code>card</code> <code>tiles</code></p></div>
+<div class="out">
+<section class="card"><div class="tiles" style="--n:6"><div class="tile"><div class="lab">总供应</div><div class="val">9.87B</div><div class="sub">铸币会稀释份额</div></div><div class="tile"><div class="lab">铸币率</div><div class="val">9.80</div><div class="sub">每亏 1 U</div></div><div class="tile"><div class="lab">待分配</div><div class="val">51.1 U</div><div class="sub">还没到手</div></div><div class="tile"><div class="lab">资金池</div><div class="val">3.11M U</div><div class="sub">阈值 5M U</div></div><div class="tile"><div class="lab">兑付队列</div><div class="val">0 U</div><div class="sub">0 笔等待</div></div><div class="tile"><div class="lab">质押率</div><div class="val">99.2%</div><div class="sub">占供应</div></div></div></section>
+</div>
+
+<div class="why"><h3>带走势的小数字</h3><p>数字要和前几天比才看得懂时用。小图只看形状，不写坐标，停上去能读数。变化不到一成的加 <code>zero:false</code> 放大看，这时不铺底色。 <code>tile</code> <code>figure</code> <code>plain</code></p></div>
+<div class="out">
+<section class="card"><div class="tiles"><div class="tile"><div class="lab">锁仓总量</div><div class="val">26,833</div><div class="sub">7 天 +324</div><figure data-chart="lock7"></figure></div><div class="tile"><div class="lab">二级价格</div><div class="val">9.21</div><div class="sub">7 天 −3.1%</div><figure data-chart="px7"></figure></div><div class="tile"><div class="lab">持仓量</div><div class="val">$20.9M</div><div class="sub">7 天 −41.0%</div><figure data-chart="oi7"></figure></div><div class="tile"><div class="lab">资金池</div><div class="val">$3.11M</div><div class="sub">7 天 −39.8%</div><figure data-chart="lp7"></figure></div></div></section>
+<script>
+plot('lock7',{plain:1,h:34,name:'锁仓总量',series:[{name:'锁仓总量',color:'--s1',pts:S.lock7}],zero:false});
+plot('px7',{plain:1,h:34,name:'二级价格',series:[{name:'二级价格',color:'--s1',pts:S.px7}],zero:false});
+plot('oi7',{plain:1,h:34,name:'持仓量',series:[{name:'持仓量',color:'--s1',pts:S.oi7}]});
+plot('lp7',{plain:1,h:34,name:'资金池',series:[{name:'资金池',color:'--s1',pts:S.lp7}]});
+</script>
+</div>
+
+<h2 class="group" id="prog">进度和状态</h2>
+
+<div class="why"><h3>进度</h3><p>有开始和结束的事：认购窗口、回购倒计时。圆点是现在，竖线是中间的节点。<code>bar time</code> <code>ends</code></p></div>
+<div class="out">
+<section class="card"><div class="head"><h2>首轮回购进度</h2><span class="side">北京时间</span></div>
+<div class="tiles" style="--n:3"><div class="tile"><div class="lab">公布价格与额度</div><div class="val">已公布</div></div><div class="tile"><div class="lab">距首轮回购</div><div class="val">6 天 4 小时</div></div><div class="tile"><div class="lab">满 30 天已锁仓</div><div class="val">9,860</div></div></div>
+<div class="bar time"><i style="width:86.3%"></i><u style="left:53.3%" data-l="12/10 公告"></u><em style="left:86.3%"></em></div><div class="ends"><span>11/16 上线</span><span>12/31 首轮回购</span></div></section>
+</div>
+
+<div class="why"><h3>区间</h3><p>一个数落在哪个范围里：定价区间、预测区间。淡色块是区间，竖线是要比的几个数，字挤的时候一个写上面、一个写下面。 <code>bar</code> <code>s</code> <code>u.up</code></p></div>
+<div class="out">
+<section class="card"><div class="head"><h2>隐含市值</h2><span class="side">万亿美元</span></div><div class="bar" style="margin:34px 0 0"><s style="left:15.1%;width:11.7%"></s><u style="left:15.1%" data-l="1.26"></u><u style="left:26.8%" data-l="1.41"></u><u class="up" style="left:33.8%" data-l="定价 1.50"></u><u class="up" style="left:79.7%" data-l="首日最高 2.08"></u><em style="left:79.7%"></em></div><div class="barwrap"></div><p class="small dim">淡色块是公告给的区间 1.26 到 1.41。</p></section>
+</div>
+
+<div class="why"><h3>数据完整度</h3><p>一格一段时间，缺数据的时候直接看得到缺在哪。停上去写是哪一天、缺了多少。 <code>track</code> <code>data-tip</code></p></div>
+<div class="out">
+<section class="card"><div class="head"><h2>采集情况</h2><span class="side"><span class="key"><i class=sq></i>完整</span><span class="key" style="--k:var(--warn)"><i class=sq></i>缺一部分</span><span class="key" style="--k:var(--crit)"><i class=sq></i>整天没有</span><span class="key"><i class="sq none"></i>还没有</span></span></div><div class="track"><i data-tip="11-12 完整"></i><i data-tip="11-13 完整"></i><i data-tip="11-14 完整"></i><i data-tip="11-15 完整"></i><i data-tip="11-16 完整"></i><i data-tip="11-17 完整"></i><i data-tip="11-18 完整"></i><i data-tip="11-19 完整"></i><i data-tip="11-20 完整"></i><i class=warn data-tip="11-21 缺 3 小时"></i><i class=warn data-tip="11-22 缺 5 小时"></i><i data-tip="11-23 完整"></i><i data-tip="11-24 完整"></i><i data-tip="11-25 完整"></i><i data-tip="11-26 完整"></i><i data-tip="11-27 完整"></i><i data-tip="11-28 完整"></i><i data-tip="11-29 完整"></i><i data-tip="11-30 完整"></i><i data-tip="12-01 完整"></i><i data-tip="12-02 完整"></i><i data-tip="12-03 完整"></i><i data-tip="12-04 完整"></i><i class=crit data-tip="12-05 整天没采到"></i><i data-tip="12-06 完整"></i><i data-tip="12-07 完整"></i><i data-tip="12-08 完整"></i><i data-tip="12-09 完整"></i><i data-tip="12-10 完整"></i><i data-tip="12-11 完整"></i><i data-tip="12-12 完整"></i><i data-tip="12-13 完整"></i><i data-tip="12-14 完整"></i><i data-tip="12-15 完整"></i><i data-tip="12-16 完整"></i><i data-tip="12-17 完整"></i><i data-tip="12-18 完整"></i><i data-tip="12-19 完整"></i><i data-tip="12-20 完整"></i><i data-tip="12-21 完整"></i><i class=none data-tip="12-22 还没有数据"></i><i class=none data-tip="12-23 还没有数据"></i></div><div class="ends"><span>11-12</span><span>完整 37 / 40 天</span><span>12-23</span></div></section>
+</div>
+
+<div class="why"><h3>步骤</h3><p>有先后、到点要做的事。过去的变暗，正在做的那步点亮，右边写状态。 <code>steps</code> <code>done</code> <code>now</code> <code>no</code></p></div>
+<div class="out">
+<section class="card"><div class="head"><h2>派息前后怎么做</h2><span class="side">新加坡时间</span></div><ol class="steps">
+<li class="done"><span class="no">1</span><time>12-27 00:00 起</time><div><b>资金费改成每小时结算</b><p>单次约为原来的八分之一，一天合计差不多。</p></div><span class="pill">已过</span></li>
+<li class="now"><span class="no">2</span><time>12-28 22:30–05:00</time><div><b>买股票，同股数做空合约</b><p>最晚收盘前买好。空单每小时都要结算资金费。</p></div><span class="pill good">进行中</span></li>
+<li><span class="no">3</span><time>12-29 08:30–09:01</time><div><b>只能减仓，09:00 跳低</b><p>09:01 起恢复开仓。</p></div><span class="pill">6 小时后</span></li></ol></section>
+</div>
+
+<h2 class="group" id="time">走势图</h2>
+
+<div class="why"><h3>曲线和分布</h3><p>宽的放随时间变化的曲线，窄的放分布。单条线铺淡色；柱子和第二条线用第二种颜色；虚线是阈值。 <code>two</code> <code>series</code> <code>bars</code> <code>refs</code> <code>cols</code></p></div>
+<div class="out">
+<div class="two">
+<section class="card"><div class="head"><h2>锁仓曲线</h2><span class="side"><span class="key"><i></i>累计</span><span class="key" style="--k:var(--s2)"><i></i>每日新增</span></span></div><figure data-chart="lock"></figure></section>
+<section class="card"><div class="head"><h2>单地址锁仓量</h2><span class="side">单位：地址数</span></div><div class="cols"><div><b>24</b>28%<i style="height:51%"></i>50</div><div><b>31</b>36%<i style="height:66%"></i>≤75</div><div><b>6</b>7%<i style="height:13%"></i>≤100</div><div><b>9</b>10%<i style="height:19%"></i>≤500</div><div><b>11</b>13%<i style="height:23%"></i>≤2k</div><div><b>5</b>6%<i style="height:11%"></i>&gt;2k</div></div></section>
+</div>
+<script>
+plot('lock',{name:'锁仓曲线',series:[{name:'累计',color:'--s1',step:1,pts:S.total}],bars:{name:'每日新增',pts:S.add},refs:[[14000,'阈值 14,000']]});
+</script>
+</div>
+
+<div class="why"><h3>带时间窗口的图</h3><p>数据超过一周才放切换。线尾直接写最新的数。点按钮就是换个 from 再画一次。 <code>seg</code> <code>end</code> <code>from</code></p></div>
+<div class="out">
+<section class="card"><div class="head"><h2>多空持仓</h2><span class="key"><i></i>多头</span><span class="key" style="--k:var(--s2);margin:0"><i></i>空头</span><span class="side seg" id="oi-win"><button data-d="1">1 天</button><button data-d="3">3 天</button><button data-d="7" aria-pressed="true">7 天</button></span></div><figure data-chart="oi"></figure></section>
+<script>
+const oi=d=>plot('oi',{name:'多空持仓',end:1,from:S.now-d*86400,fmt:v=>'$'+v+'M',series:[{name:'多头',color:'--s1',pts:S.long},{name:'空头',color:'--s2',pts:S.short}]});
+oi(7);
+document.getElementById('oi-win').onclick=e=>{const d=e.target.dataset.d;if(d){oi(+d);[...e.currentTarget.children].forEach(b=>b.setAttribute('aria-pressed',b===e.target))}};
+</script>
+</div>
+
+<div class="why"><h3>选看哪几条线</h3><p>线超过 3 条、要让人自己挑时用。色块就是图例，去掉一条，别的线颜色不变。 <code>pick</code> <code>empty</code></p></div>
+<div class="out">
+<section class="card"><div class="head"><h2>各所持仓量</h2><span class="side">相对 7 天前</span></div>
+<div class="pick" id="venues" style="margin-bottom:14px"><label><input type="checkbox" checked>币安</label><label style="--k:var(--s2)"><input type="checkbox" checked>OKX</label><label style="--k:var(--s3)"><input type="checkbox" checked>Bybit</label><label style="--k:var(--s4)"><input type="checkbox">Bitget</label></div>
+<figure data-chart="ven"></figure></section>
+<script>
+{const box=document.querySelector('#venues'),all=['币安','OKX','Bybit','Bitget'].map((name,i)=>({name,color:'--s'+(i+1),pts:S.ven[i]}));
+const draw=()=>{const on=[...box.querySelectorAll('input')].map(i=>i.checked);plot('ven',{name:'各所持仓量',fmt:v=>Math.round(v)+'%',empty:'一个都没选',series:all.filter((_,i)=>on[i])})};
+box.onchange=draw;draw()}
+</script>
+</div>
+
+<div class="why"><h3>几层图对时间</h3><p>几个单位不同的数要对着同一时间看时用，不要画双坐标轴。竖线一次读完几层。中间那层把两条线的差涂上颜色，谁在上面用谁的颜色。 <code>panels</code> <code>gap</code> <code>refs</code></p></div>
+<div class="out">
+<section class="card"><div class="head"><h2>价格、持仓和资金池</h2><span class="side">新加坡时间</span></div><p style="margin:-6px 0 12px"><span class="key"><i></i>BTC、多头、资金池</span><span class="key" style="--k:var(--s2)"><i></i>ETH、空头</span></p><figure data-chart="stack3"></figure></section>
+<script>
+plot('stack3',{name:'价格、持仓和资金池',panels:[
+ {name:'价格涨跌',h:110,fmt:v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)+'%',series:[{name:'BTC',color:'--s1',pts:S.btc},{name:'ETH',color:'--s2',pts:S.eth}]},
+ {name:'多空持仓，色块是净敞口',h:140,gap:1,fmt:v=>'$'+v+'M',series:[{name:'多头',color:'--s1',pts:S.long},{name:'空头',color:'--s2',pts:S.short}]},
+ {name:'资金池',h:100,zero:false,fmt:v=>'$'+v.toFixed(2)+'M',refs:[[5,'分配阈值 $5M']],series:[{name:'资金池',color:'--s1',pts:S.lp}]}]});
+</script>
+</div>
+
+<div class="why"><h3>带事件和时段</h3><p>要说明“什么时候发生了什么”时用。事件字挤了会自动错开成几行；灰底是休市；带颜色的底是要强调的一段。 <code>marks</code> <code>bands</code></p></div>
+<div class="out">
+<section class="card"><div class="head"><h2>公告前后 12 小时</h2><span class="side">两腿合计涨跌</span></div><figure data-chart="event"></figure></section>
+<script>
+plot('event',{name:'公告前后 12 小时',fmt:v=>(v<0?'−':'')+Math.abs(v).toFixed(1)+'%',series:[{name:'合计涨跌',color:'--s1',pts:S.legs}],
+ marks:[[S.at('22:30'),'22:30 开盘'],[S.at('00:00'),'00:00 资金费'],[S.at('05:00'),'05:00 收盘'],[S.at('06:21'),'06:21 派息公布'],[S.at('08:00'),'08:00 资金费'],[S.at('09:00'),'09:00 跳低']],
+ bands:[[S.at('05:05'),S.at('06:20'),'做多 +0.34%','--s2'],[S.at('09:00'),S.at('10:00'),'休市']]});
+</script>
+</div>
+
+<div class="why"><h3>盈亏曲线</h3><p>只给盈亏用：0 以上绿，0 以下红，过 0 自动换色。涨跌、价差不是盈亏，用普通曲线。 <code>sign</code></p></div>
+<div class="out">
+<section class="card"><div class="head"><h2>累计盈亏</h2><span class="side">已扣手续费和资金费</span></div><figure data-chart="pnl"></figure></section>
+<script>
+plot('pnl',{name:'累计盈亏',h:180,end:1,fmt:v=>(v>0?'+':v<0?'−':'')+Math.abs(v)+' U',series:[{name:'累计',color:'--s1',sign:1,pts:S.pnl}]});
+</script>
+</div>
+
+<div class="why"><h3>K 线</h3><p>看开盘、最高、最低、收盘时用，只看走势就用曲线。涨跌不是盈亏，所以不用红绿：涨用 1，跌用 2。最多放 90 根，再多就换长周期。 <code>candles</code> <code>refs</code></p></div>
+<div class="out">
+<section class="card"><div class="head"><h2>价格，4 小时</h2><span class="side"><span class="key"><i class=sq></i>涨</span><span class="key" style="--k:var(--s2)"><i class=sq></i>跌</span></span></div><figure data-chart="k"></figure></section>
+<script>
+plot('k',{name:'价格，4 小时',fmt:v=>v.toFixed(2),candles:S.k,refs:[[83,'发行价 83.00']]});
+</script>
+</div>
+
+<div class="why"><h3>单色柱</h3><p>每小时、每天一个数时用。只有一种颜色，不画横格线；没数据的地方空着，不写 0。 <code>bars</code> <code>clean</code></p></div>
+<div class="out">
+<section class="card"><div class="head"><h2>每小时资金费</h2><span class="side">新加坡时间 · 空头付</span></div><figure data-chart="h1"></figure></section>
+<script>
+plot('h1',{name:'每小时资金费',h:150,clean:1,fmt:v=>v.toFixed(2)+'%',bars:{name:'空头付',pts:S.hourly,up:'--s1'}});
+</script>
+</div>
+
+<div class="why"><h3>堆叠柱</h3><p>总数和它的组成都要看时用，最多 4 种，再多并成“其他”。要精确比某一种，换一组小图。 <code>stack</code></p></div>
+<div class="out">
+<section class="card"><div class="head"><h2>每天成交额</h2><span class="side"><span class="key"><i class=sq></i>BTC</span><span class="key" style="--k:var(--s2)"><i class=sq></i>ETH</span><span class="key" style="--k:var(--s3)"><i class=sq></i>SOL</span><span class="key" style="--k:var(--s4)"><i class=sq></i>其他</span></span></div><figure data-chart="vol"></figure></section>
+<script>
+plot('vol',{name:'每天成交额',fmt:v=>'$'+(+v.toFixed(1))+'M',stack:{names:['BTC','ETH','SOL','其他'],colors:['--s1','--s2','--s3','--s4'],pts:S.vol}});
+</script>
+</div>
+
+<div class="why"><h3>一组小图</h3><p>同一件事的几个角度，两张一行，每张一句话标题。线超过一条才写图例。收和付分绿红；买和卖用 1、2。 <code>charts</code> <code>figcaption</code> <code>bars</code></p></div>
+<div class="out">
+<section class="card"><div class="head"><h2>最近 7 天</h2></div><div class="charts"><div><figcaption>两腿合计折价</figcaption><figure data-chart="g1"></figure></div><div><figcaption>每次资金费<span class="key" style="--k:var(--good)"><i class=sq></i>空头收</span><span class="key" style="--k:var(--crit)"><i class=sq></i>空头付</span></figcaption><figure data-chart="g2"></figure></div><div><figcaption>持仓量，相对 7 天前<span class="key"><i></i>AAA</span><span class="key" style="--k:var(--s2)"><i></i>BBB</span></figcaption><figure data-chart="g3"></figure></div><div><figcaption>主动净卖，每 4 小时<span class="key"><i class=sq></i>净卖</span><span class="key" style="--k:var(--s2)"><i class=sq></i>净买</span></figcaption><figure data-chart="g4"></figure></div></div></section>
+<script>
+const pc=d=>v=>(v<0?'−':'')+Math.abs(v).toFixed(d)+'%';
+plot('g1',{name:'两腿合计折价',h:130,fmt:pc(1),series:[{name:'折价',color:'--s1',pts:S.disc}],refs:[[-1,'计价 50%，减半'],[-1.7,'计价 85%，全平','--crit']],bands:[[S.now-4.2*86400,S.now-2.2*86400,'休市']]});
+plot('g2',{name:'每次资金费',h:130,fmt:pc(2),bars:{name:'资金费',pts:S.fund,up:'--good',down:'--crit'}});
+plot('g3',{name:'持仓量，相对 7 天前',h:130,fmt:pc(0),series:[{name:'AAA',color:'--s1',pts:S.oa},{name:'BBB',color:'--s2',pts:S.ob}]});
+plot('g4',{name:'主动净卖，每 4 小时',h:130,fmt:v=>(v<0?'−':'')+Math.abs(v)+' 万',bars:{name:'净卖',pts:S.sell,up:'--s1',down:'--s2'}});
+</script>
+</div>
+
+<div class="why"><h3>多行小图</h3><p>几条线时间不同、不适合叠在一张图里时，一行一条，共用下面的日期。右边写这一行最该看的数；没数据的时段留空，不画线。每行各自缩放，所以高低只和自己比。一刻的事用菱形，一段用底色或短条，很多次的用底下的短线。 <code>lane</code> <code>plain</code> <code>gems</code> <code>strips</code> <code>ticks</code> <code>bands</code> <code>axis</code></p></div>
+<div class="out">
+<section class="card dense"><div class="head"><h2>两腿合计折价</h2><span class="side">新加坡时间 · 每行各自缩放</span></div>
+<div class="lane"><div><b>AAA+BBB</b><span class="dim small">12-23 09:00 派息</span></div><figure data-chart="l1"></figure><div><div class="lab">最深</div><div class="val">−2.3%</div></div></div>
+<div class="lane"><div><b>CCC+DDD</b><span class="dim small">12-29 09:00 派息</span></div><figure data-chart="l2"></figure><div><div class="lab">最深</div><div class="val">−9.2%</div></div></div>
+<div class="lane"><div><b>EEE+FFF</b><span class="dim small">12-29 09:00 派息</span></div><figure data-chart="l3"></figure><div><div class="lab">最深</div><div class="val">−1.4%</div></div></div>
+<div class="lane axis"><div></div><figure data-chart="lx"></figure><div></div></div><p class="small dim" style="margin-top:10px">灰底是美股休市，黄条是公告到派息，菱形是派息，底下的短线是资金费结算。</p></section>
+<script>
+const day=n=>S.d18+n*86400,shut=[[day(2)+5*3600,day(4)+22.5*3600],[day(9)+5*3600,day(11)+22.5*3600]].map(q=>[...q,'']);
+const lane=(name,pts,ex,ann)=>({name,plain:1,fmt:v=>(v<0?'−':'')+Math.abs(v).toFixed(2)+'%',from:day(0),to:day(14),bands:shut,strips:[[ann,ex,'公告到派息']],gems:[[ex,'派息']],ticks:pts.filter(q=>q[0]<=ex&&(q[0]+28800)%28800===0).map(q=>q[0]),series:[{name:'折价',color:'--s1',pts}]});
+plot('l1',lane('AAA+BBB 折价',S.dip1,S.ex1,S.ex1-9*3600));plot('l2',lane('CCC+DDD 折价',S.dip2,S.ex2,S.ex2-60*3600));plot('l3',lane('EEE+FFF 折价',S.dip3,S.ex2,S.ex2-26*3600));
+plot('lx',{axis:1,from:day(0),to:day(14)});
+</script>
+</div>
+
+<h2 class="group" id="comp">构成和比较</h2>
+
+<div class="why"><h3>环形</h3><p>只有 2 到 4 份时用，中间写总的那个数，旁边一定写清每份多少。只有一份就是完成度。份数更多用横条排名。 <code>ring</code> <code>ringrow</code> <code>kv</code></p></div>
+<div class="out">
+<div class="two even">
+<section class="card"><div class="head"><h2>锁仓类型</h2><span class="side">占总量 6.20%</span></div><div class="ringrow"><figure class=ring data-chart="r1"></figure><div><div class="kv"><span><span class="key"><i class=sq></i>6 个月</span></span><span>7,238 · 58.0%</span></div><div class="kv"><span><span class="key" style="--k:var(--s2)"><i class=sq></i>锁到上市</span></span><span>5,242 · 42.0%</span></div><div class="kv"><span>地址数</span><span>52 / 34</span></div></div></div></section>
+<section class="card"><div class="head"><h2>认购完成度</h2><span class="side">18:03 结束</span></div><div class="ringrow"><figure class=ring data-chart="r2"></figure><div><div class="kv"><span>已认购</span><span>3.62 亿</span></div><div class="kv"><span>上限</span><span>5.00 亿</span></div><div class="kv"><span>还差</span><span>1.38 亿</span></div></div></div></section>
+</div>
+<script>
+plot('r1',{type:'ring',name:'锁仓类型',big:'12,480',sub:'已锁仓',parts:[{name:'6 个月',v:7238,color:'--s1'},{name:'锁到上市',v:5242,color:'--s2'}]});
+plot('r2',{type:'ring',name:'认购完成度',big:'72.4%',sub:'占 5 亿上限',total:5,fmt:v=>v+' 亿',parts:[{name:'已认购',v:3.62,color:'--s1'}]});
+</script>
+</div>
+
+<div class="why"><h3>横条排名</h3><p>名字长、项目多时用，从大到小排。淡色是总数，深色是其中的一部分；只有一个数就只留深色。 <code>rank</code> <code>bar</code> <code>s</code> <code>i</code></p></div>
+<div class="out">
+<section class="card"><div class="head"><h2>额度档位分布</h2><span class="side"><span class="key"><i class="sq" style="opacity:.4"></i>地址数</span><span class="key"><i class=sq></i>其中认满</span></span></div><div class="rank" style="--c2:180px"><div><div><b>50 万</b><span class="dim small">Alpha 超过 200</span></div><div class="bar"><s style="width:100%"></s><i style="width:0.3%"></i></div><div>24,820 个地址<br><span class="dim small">认满 77 · 0%</span></div></div><div><div><b>2 万</b><span class="dim small">Alpha 超过 0</span></div><div class="bar"><s style="width:39%"></s><i style="width:1.7%"></i></div><div>9,682 个地址<br><span class="dim small">认满 413 · 4%</span></div></div><div><div><b>10 万</b><span class="dim small">Alpha 超过 40</span></div><div class="bar"><s style="width:28.4%"></s><i style="width:6.3%"></i></div><div>7,049 个地址<br><span class="dim small">认满 1,572 · 22%</span></div></div><div><div><b>20 万</b><span class="dim small">Alpha 超过 100</span></div><div class="bar"><s style="width:10%"></s><i style="width:0.2%"></i></div><div>2,494 个地址<br><span class="dim small">认满 39 · 2%</span></div></div></div></section>
+</div>
+
+<div class="why"><h3>瀑布和前后对比</h3><p>左边：一个数是怎么一步步扣出来的，绿是加、红是减，最后一行是剩下的。右边：同几项在两个时点差多少。 <code>type:fall</code> <code>type:pair</code></p></div>
+<div class="out">
+<div class="two even">
+<section class="card"><div class="head"><h2>剩余空间怎么来的</h2><span class="side">占单腿名义</span></div><figure data-chart="w1"></figure></section>
+<section class="card"><div class="head"><h2>公告时和跳低前</h2><span class="side"><span class="key" style="--k:var(--s2)"><i class=sq></i>公告时</span><span class="key"><i class=sq></i>跳低前</span></span></div><figure data-chart="w2"></figure></section>
+</div>
+<script>
+const sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2)+'%';
+plot('w1',{type:'fall',name:'剩余空间怎么来的',fmt:sg,rows:[['公布派息',2.13],['已计价折价',-0.97],['还要付的资金费',-0.66],['往返成本',-0.20],['剩余空间']]});
+plot('w2',{type:'pair',name:'公告时和跳低前',fmt:sg,names:['公告时','跳低前'],rows:[['公布派息',2.13,2.13],['已计价折价',-0.97,-2.12],['资金费',-0.66,0],['往返成本',-0.20,-0.20],['剩余空间',0.30,-0.19]]});
+</script>
+</div>
+
+<div class="why"><h3>散点</h3><p>看两个数有没有关系，或者找离群的那几个。差几百倍的数用 log。 <code>type:dots</code> <code>log</code> <code>ref</code></p></div>
+<div class="out">
+<section class="card"><div class="head"><h2>锁仓量和购入均价</h2><span class="side">一个点一个地址</span></div><figure data-chart="d1"></figure></section>
+<script>
+plot('d1',{type:'dots',name:'锁仓量和购入均价',pts:S.dots,x:{name:'锁仓量',log:1},y:{name:'购入均价 USD',fmt:v=>v.toFixed(0),ref:[15.5,'发行价 15.50']}});
+</script>
+</div>
+
+<div class="why"><h3>并排比较</h3><p>几个同类的东西放一起比，最多 3 张，行的顺序要一样。有警戒线的用带刻度的进度条，过第一条线变黄，过第二条变红。数据密的页面在 <code>main</code> 上加 <code>dense</code>。<code>cards</code> <code>kv</code> <code>bar</code></p></div>
+<div class="out dense">
+<div class="cards">
+<section class="card"><div class="head"><h2>AAA+BBB</h2><span class="side">12-23 已派息</span></div><div class="lab">剩余空间</div><div class="big">+0.42%</div><div class="head" style="margin:0"><span class="lab">已计价比例</span><span class="val side">46%</span></div><div class="barwrap"><div class="bar"><i style="width:46%"></i><u style="left:50%" data-l="50% 减半"></u><u style="left:85%" data-l="85% 全平"></u><em style="left:46%"></em></div></div><div class="kv"><span>做空到跳低后平仓</span><span class="g-good">+0.31%</span></div><div class="kv"><span>累计资金费（空头）</span><span>付 0.120%</span></div></section>
+<section class="card"><div class="head"><h2>CCC+DDD</h2><span class="side">12-29 已派息</span></div><div class="lab">剩余空间</div><div class="big g-warn">0.00%</div><div class="head" style="margin:0"><span class="lab">已计价比例</span><span class="val side">74%</span></div><div class="barwrap"><div class="bar"><i style="width:74%;background:var(--warn)"></i><u style="left:50%" data-l="50% 减半"></u><u style="left:85%" data-l="85% 全平"></u><em style="left:74%"></em></div></div><div class="kv"><span>做空到跳低后平仓</span><span>0.00%</span></div><div class="kv"><span>累计资金费（空头）</span><span>付 1.399%</span></div></section>
+<section class="card"><div class="head"><h2>EEE+FFF</h2><span class="side">12-29 已派息</span></div><div class="lab">剩余空间</div><div class="big g-crit">−2.10%</div><div class="head" style="margin:0"><span class="lab">已计价比例</span><span class="val side">100%</span></div><div class="barwrap"><div class="bar"><i style="width:100%;background:var(--crit)"></i><u style="left:50%" data-l="50% 减半"></u><u style="left:85%" data-l="85% 全平"></u><em style="left:100%"></em></div></div><div class="kv"><span>做空到跳低后平仓</span><span class="g-crit">−0.14%</span></div><div class="kv"><span>累计资金费（空头）</span><span>付 2.150%</span></div></section>
+</div>
+</div>
+
+<h2 class="group" id="text">表格和文字</h2>
+
+<div class="why"><h3>表格</h3><p>先放 5 到 20 行，其余收在“展开”里。数字右对齐，默认不上色，只给要处理的那格上色。占比用小横条；没资格、已失效的行整行变灰。<code>scroll</code> <code>pill</code> <code>sum</code> <code>mini</code> <code>off</code></p></div>
+<div class="out">
+<section class="card"><div class="head"><h2>锁仓地址</h2><span class="side">按数量排序 · 共 86 个</span></div><div class="scroll"><table>
+<tr><th>地址</th><th>类型</th><th>数量</th><th>占比</th><th>锁仓时间</th></tr>
+<tr><td class="num">0x1111…aaaa</td><td class="text"><span class="pill">6 个月</span></td><td>3,200.00</td><td><span class="mini" style="--v:25.6%">25.6%</span></td><td>12-04 07:52</td></tr>
+<tr><td class="num">0x2222…bbbb</td><td class="text"><span class="pill">锁到上市</span></td><td>1,950.00</td><td><span class="mini" style="--v:15.6%">15.6%</span></td><td>11-20 21:38</td></tr>
+<tr class="off"><td class="num">0x3333…cccc</td><td class="text"><span class="pill warn">3 天后到期</span></td><td>800.00</td><td><span class="mini" style="--v:6.4%">6.4%</span></td><td>11-21 18:53</td></tr>
+<tr class="sum"><td class="text">前 3 名合计</td><td></td><td>5,950.00</td><td><span class="mini" style="--v:47.6%">47.6%</span></td><td></td></tr></table></div>
+<details><summary>展开其余 83 个地址</summary><p class="dim small">这里接着放表格。</p></details></section>
+</div>
+
+<div class="why"><h3>两行的表格</h3><p>一行要写清是什么、细节是什么时用：上面加粗写事，下面小字写细节。要人注意的行整行点亮，最多两三行；编号和图上的一样。 <code>td.wrap</code> <code>tr.hit</code> <code>no</code></p></div>
+<div class="out">
+<section class="card"><div class="head"><h2>每一段的结果</h2><span class="side">已扣 0.20% 往返成本</span></div><div class="scroll"><table>
+<tr><th class="wrap">这一段</th><th>时间</th><th>资金费（空头）</th><th>做空</th><th>做多</th><th>结论</th></tr>
+<tr><td class="wrap"><b><span class="no">9</span>美股收盘</b><span class="dim small">收盘前后各 5 分钟</span></td><td>04:59–05:05</td><td>—</td><td>+0.02%</td><td>−0.42%</td><td class="text"><span class="pill">基本保本</span></td></tr>
+<tr class="hit"><td class="wrap"><b><span class="no">10</span>等派息公布</b><span class="dim small">06:21 公布，合计 2.13%</span></td><td>05:05–06:20</td><td>—</td><td>−0.73%</td><td>+0.34%</td><td class="text"><span class="pill good">做多赚</span></td></tr>
+<tr><td class="wrap"><b><span class="no">11</span>资金费结算</b><span class="dim small">结算前 1 分钟到后 5 分钟</span></td><td>07:59–08:05</td><td>付 0.899%</td><td>−0.12%</td><td>−0.28%</td><td class="text"><span class="pill">都不赚</span></td></tr></table></div></section>
+</div>
+
+<div class="why"><h3>能滚动的长表格</h3><p>十几行到几十行、又不想把页面撑长时用。表头不动，底边变淡说明下面还有。行数更多就先放几行，其余收进“展开”。 <code>table.tall</code> <code>--n</code> <code>--h</code></p></div>
+<div class="out">
+<section class="card"><div class="head"><h2>合约操作记录</h2><span class="side">新加坡时间 · 共 12 条</span></div><table class="tall" style="--n:4;--h:330px"><thead><tr><th class="wrap">操作</th><th>可执行时间</th><th>区块</th><th>状态</th></tr></thead><tbody tabindex="0" aria-label="合约操作记录，可以上下滚动">
+<tr><td class="wrap"><b>批准建单合约</b><span class="dim small">授权地址 0xd53e…f98b</span></td><td>12-20 23:04</td><td>54610777</td><td class="text"><span class="pill">已执行</span></td></tr>
+<tr><td class="wrap"><b>升级代理合约</b><span class="dim small">Exchange 换到 0xeaf0…2b95</span></td><td>12-20 22:43</td><td>54610767</td><td class="text"><span class="pill">已执行</span></td></tr>
+<tr><td class="wrap"><b>批量操作，2 笔</b><span class="dim small">改手续费、改最低保证金</span></td><td>12-19 20:50</td><td>54324768</td><td class="text"><span class="pill">已执行</span></td></tr>
+<tr><td class="wrap"><b>改最低开仓名义</b><span class="dim small">10,000 改成 500</span></td><td>12-19 01:07</td><td>54401454</td><td class="text"><span class="pill">已执行</span></td></tr>
+<tr><td class="wrap"><b>批准建单合约</b><span class="dim small">授权地址 0x8fde…41c3</span></td><td>12-18 23:10</td><td>54320633</td><td class="text"><span class="pill">已执行</span></td></tr>
+<tr><td class="wrap"><b>认不出的函数</b><span class="dim small">0x6a3214c9，只列原始参数</span></td><td>12-16 22:17</td><td>54150753</td><td class="text"><span class="pill">已执行</span></td></tr>
+<tr><td class="wrap"><b>批量操作，8 笔</b><span class="dim small">升级 3 个合约，其余是参数</span></td><td>12-11 00:19</td><td>53614518</td><td class="text"><span class="pill">已执行</span></td></tr>
+<tr><td class="wrap"><b>上新 ANT</b><span class="dim small">跳空时多空可能同时赚</span></td><td>12-11 00:18</td><td>53614507</td><td class="text"><span class="pill">已执行</span></td></tr>
+<tr><td class="wrap"><b>上新 SP500</b><span class="dim small">跳空时多空可能同时赚</span></td><td>12-09 21:40</td><td>53498120</td><td class="text"><span class="pill">已执行</span></td></tr>
+<tr><td class="wrap"><b>改铸币率</b><span class="dim small">跟着供应量自动下调</span></td><td>12-04 19:41</td><td>53011864</td><td class="text"><span class="pill">已执行</span></td></tr>
+<tr><td class="wrap"><b>批准建单合约</b><span class="dim small">授权地址 0x41aa…07de</span></td><td>12-02 10:15</td><td>52790341</td><td class="text"><span class="pill">已执行</span></td></tr>
+<tr><td class="wrap"><b>升级代理合约</b><span class="dim small">Vault 换到 0x2cf1…8078</span></td><td>11-28 16:30</td><td>52401977</td><td class="text"><span class="pill">已执行</span></td></tr></tbody></table></section>
+</div>
+
+<div class="why"><h3>最近记录和规则</h3><p>左边按时间倒序放动态；右边放要点，每块一句话标题加一句说明，最多 4 块。<code>two even</code> <code>feed</code> <code>box</code></p></div>
+<div class="out">
+<div class="two even">
+<section class="card"><div class="head"><h2>最近锁仓</h2><span class="side">提前解锁 4 次</span></div><div class="feed"><div><time>12/29 23:29</time><span class="num">0x4444…dddd</span><span>6 个月 <span class="num">92.00</span></span></div><div><time>12/29 23:09</time><span class="num">0x5555…eeee</span><span>6 个月 <span class="num">50.00</span></span></div><div><time>12/24 08:40</time><span class="num">0x6666…ffff</span><span>加仓 <span class="num">328.43</span></span></div></div></section>
+<section class="card"><div class="head"><h2>规则要点</h2><span class="side">以官方为准</span></div><div class="box"><h3>门槛</h3><p class="dim small">锁 50 个及以上，每个钱包只能有一个锁仓。</p></div><div class="box"><h3>回购</h3><p class="dim small">每季度末一次，额度不超过自己的锁仓量。</p></div></section>
+</div>
+</div>
+
+<div class="why"><h3>提醒条</h3><p>放在最上面，没事就不放。普通的写结束、冻结；红框只给整页出错。要说的多就做成能展开的，收起时一句话说完。 <code>notice</code> <code>notice crit</code> <code>details.notice</code></p></div>
+<div class="out">
+<div class="notice"><b>数据已冻结</b>停在 12-23 18:24，不再更新。</div>
+<details class="notice"><summary><b>规则有变</b>派息前两天，币安改成每小时结算资金费<span class="pill warn">生效中</span></summary><div class="kv"><span>12-27 00:00 起</span><span>每小时结算一次资金费</span></div><div class="kv"><span>12-29 08:30 起</span><span>只能减仓</span></div><div class="kv"><span>12-29 09:01 起</span><span>恢复原样</span></div></details>
+<div class="notice crit"><b>链上读取失败</b>数字停在 14:05，正在重试。</div>
+</div>
+
+<div class="why"><h3>图没画出来时</h3><p>三种情况分开写：正在读、还没有、读失败。不要留一块空白，也不要画成 0。 <code>blank wait</code> <code>blank</code> <code>blank crit</code></p></div>
+<div class="out">
+<div class="cards">
+<section class="card"><div class="head"><h2>正在读</h2></div><div class="blank wait" role="status" aria-label="正在读"></div></section>
+<section class="card"><div class="head"><h2>还没有</h2></div><div class="blank"><b>还没有数据</b>12-31 09:00 开始记录</div></section>
+<section class="card"><div class="head"><h2>读失败</h2></div><div class="blank crit"><b>没读到</b>停在 14:05，1 分钟后重试</div></section>
+</div>
+</div>
+
+<div class="why"><h3>按钮和标签</h3><p>一组里只有一个主按钮。绿、黄、红标签只表示正常、提醒、出错，普通分类用灰的。<code>btn main</code> <code>pill</code> <code>field</code></p></div>
+<div class="out">
+<section class="card"><div class="head" style="margin:0;align-items:center"><button class="btn main">下载 CSV</button><button class="btn">复制合约地址</button><button class="btn" disabled>没有更多了</button><select class="field" aria-label="日期"><option>2026-12-23</option><option>2026-12-22</option></select><span class="pills"><span class="pill">IPO</span><span class="pill good">已执行</span><span class="pill warn">快到线</span><span class="pill crit">严重</span></span></div></section>
+</div>
+
+<div class="why"><h3>合约地址</h3><p>放在页底。地址写全，能点开浏览器核对，旁边放复制；往外跳的按钮带 ↗。 <code>addr</code> <code>a.btn</code></p></div>
+<div class="out">
+<section class="card"><div class="addr"><span class="dim">代币合约（BSC）</span><a class="num" href="#">0x1111111111111111111111111111111111111111</a><button class="btn" data-addr>复制地址</button><a class="btn" href="#">去交易所购买 ↗</a></div></section>
+<script>
+document.querySelectorAll('[data-addr]').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(b.parentNode.querySelector('.num').textContent).then(()=>b.textContent='已复制',()=>b.textContent='没复制成，请手动选中').then(()=>setTimeout(()=>b.textContent='复制地址',1500)));
+</script>
+</div>
+
+<div class="why"><h3>图上的颜色</h3><p>按顺序取：第一条线用 1，第二条用 2。同一个东西整页用同一个色。灰青是 blog 的主色，四个看板都用它。<code>--s1</code> 到 <code>--s6</code></p></div>
+<div class="out" data-nocopy>
+<section class="card"><div class="swatch small dim"><div><i style="--k:var(--s1)"></i>1 主色</div><div><i style="--k:var(--s2)"></i>2 第二条线、柱子</div><div><i style="--k:var(--s3)"></i>3</div><div><i style="--k:var(--s4)"></i>4</div><div><i style="--k:var(--s5)"></i>5</div><div><i style="--k:var(--s6)"></i>6</div></div></section>
+</div>
+
+<div class="why"><h3>页脚</h3><p>数据从哪来、多久更新、不构成投资建议。右边是浏览量，读不到数或还是 0 时不显示。<code>views</code></p></div>
+<div class="out">
+<div class="foot"><span class="views"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>浏览 <b>1,284</b></span>非官方页面。数据直接读链上合约，每分钟刷新。个人研究记录，不构成投资建议。</div>
+</div>
+
+</main>
+<script>
+/* “复制”按钮，做新看板时删掉。画好的图不带走，只带空的 figure 和画图参数 */
+document.querySelectorAll('.out:not([data-nocopy])').forEach(o=>{const b=document.createElement('button');b.className='btn';b.textContent='复制';b.onclick=()=>{const c=o.cloneNode(true);c.querySelectorAll('[data-chart]').forEach(f=>f.replaceChildren());navigator.clipboard.writeText(c.innerHTML.trim()).then(()=>b.textContent='已复制',()=>b.textContent='没复制成，请从源码里拿').then(()=>setTimeout(()=>b.textContent='复制',1500))};o.previousElementSibling.append(b)});
+</script>
+</body>
+</html>
