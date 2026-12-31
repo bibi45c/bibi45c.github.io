@@ -38,10 +38,26 @@ def charts(nl):
     return (CHART_START + "\n" + (ASSETS / "blog-charts.js").read_text("utf-8").strip() + "\n" + CHART_END).replace("\n", nl)
 
 
+def bad_marks(text):
+    """标记不成对、写反了、不在同一个标签里，就不能替换：会把中间的正文一起删掉。没问题返回空。"""
+    hint = START % (" blog" if "" not in FILES else "")
+    for name, starts, end, tag in (("样式", [START % k for k in ("", " blog")], END, "style"), ("画图代码", [CHART_START], CHART_END, "script")):
+        n, m = sum(text.count(s) for s in starts), text.count(end)
+        if n == m == 0 and tag == "script":
+            continue
+        if n != 1 or m != 1:
+            return f"{name}的标记要正好一对，现在开始 {n} 个、结束 {m} 个" + (f"。在 <style> 开头加这两行（公开看板用 start blog）：\n  {hint}\n  {END}" if tag == "style" else "")
+        i, j = next(text.index(s) for s in starts if s in text), text.index(end)
+        if i > j or re.search(rf"</{tag}\b", text[i:j], re.I) or text.rfind(f"<{tag}", 0, i) <= text.rfind(f"</{tag}", 0, i):
+            return f"{name}的开始和结束标记要在同一个 <{tag}> 里，开始在前"
+    kind = " blog" if START % " blog" in text else ""
+    return "" if kind in FILES else f"这里只有 {'、'.join(FILES.values())}，把开始标记换成：\n  {hint}"
+
+
 def missing_files(p, text):
     m = BLOCK.search(text)
     here = Path(p).resolve().parent
-    need = [(f, here / "fonts" / f.name) for f in FONTS if m[1]] + [(f, here / f.name) for f in VIEWS if 'src="views.js"' in text or 'src="/views.js"' in text]
+    need = [(f, here / "fonts" / f.name) for f in FONTS if m[1]] + [(f, here / f.name) for f in VIEWS if 'src="views.js"' in text]
     # 换行符不算差别：git 在 Windows 上会改
     return [(f, to) for f, to in need if not (to.is_file() and to.read_bytes().replace(b"\r\n", b"\n") == f.read_bytes().replace(b"\r\n", b"\n"))]
 
@@ -52,11 +68,12 @@ def newline(text):
 
 def sync(p):
     old = read(p)
-    if len(BLOCK.findall(old)) != 1:
-        return f"没有找到唯一的一对标记，先在 <style> 开头加这两行（公开看板把第一行的 start 写成 start blog）：\n  {START % ''}\n  {END}"
+    if err := bad_marks(old):
+        return err
+    for f, to in missing_files(p, old):  # 别人的许可证不能盖掉
+        if f.name == "LICENSE.txt" and to.is_file():
+            return f"{to} 是另一套字体的许可证，先把那套字体挪到别的文件夹"
     new = BLOCK.sub(lambda m: block(m[1] or "", newline(old)), old)
-    if len(CHARTS.findall(new)) > 1:
-        return "画图代码的标记多于一对，删掉多余的"
     new = CHARTS.sub(lambda m: charts(newline(old)), new)
     for f, to in missing_files(p, old):
         to.parent.mkdir(exist_ok=True)
@@ -106,8 +123,10 @@ def check_css(kind):
 def check_page(p):
     text, bad = read(p), []
     m = list(BLOCK.finditer(text))
-    if len(m) != 1:
-        return ["没有找到唯一的一对 board-style 标记"]
+    if err := bad_marks(text):
+        return [err]
+    if 'src="/views.js"' in text:
+        bad.append('views.js 要写相对路径 src="views.js"')
     if m[0][0] != block(m[0][1] or "", newline(text)):
         bad.append("共用样式不是最新，运行 sync")
     if files := missing_files(p, text):

@@ -130,7 +130,7 @@ const plot = (() => {
       if (B) m += B.pts.filter(q => q[1]).map(q => `<path d="${barPath(x(q[0]) - bw / 2, bw, base, y(q[1]))}" fill="${col(q[1] > 0 ? B.up || '--s2' : B.down || B.up || '--s2')}" opacity=".8"/>`).join('');
       if (K) m += K.pts.map(q => { let s = 0; const last = q.reduce((l, v, i) => i && v ? i : l, -1); return q.slice(1).map((v, i) => { if (!v) return ''; const from = y(s), to = y(s += v), X = x(q[0]) - bw / 2, hh = Math.max(.5, from - to - (i + 1 === last ? 0 : 1.5)); return i + 1 === last ? `<path d="${barPath(X, bw, from, from - hh)}" fill="${col(K.colors[i])}"/>` : `<rect x="${n1(X)}" width="${n1(bw)}" y="${n1(from - hh)}" height="${n1(hh)}" fill="${col(K.colors[i])}"/>`; }).join(''); }).join('');
       if (C) m += C.map(([t, op, hh, ll, cl]) => { const X = x(t), c = col(cl >= op ? '--s1' : '--s2'), t1 = y(Math.max(op, cl)), t2 = y(Math.min(op, cl)); return `<line x1="${n1(X)}" x2="${n1(X)}" y1="${n1(y(hh))}" y2="${n1(y(ll))}" stroke="${c}"/><rect x="${n1(X - bw / 2)}" width="${n1(bw)}" y="${n1(t1)}" height="${n1(Math.max(1.5, t2 - t1))}" rx="1" fill="${c}"/>`; }).join('');
-      if (p.gap && S.length > 1) {
+      if (p.gap && S.length > 1 && segs(S[0]).length && segs(S[1]).length) {
         /* 两条线断在同样的地方就一段一段涂，不会把没数据的时段也涂上 */
         const [A, Z] = S, sa = segs(A), sz = segs(Z), both = sa.length === sz.length ? sa.map((r, i) => [r, sz[i]]) : [[sa.flat(), sz.flat()]], over = (s, r) => `${path(s, r)}V${y0}H${n1(x(r[0][0]))}Z`;
         const shape = both.map(([ra, rz]) => `${path(A, ra)}${[...rz].reverse().map((q, i) => i && Z.step ? `V${n1(y(q[1]))}H${n1(x(q[0]))}` : `L${n1(x(q[0]))} ${n1(y(q[1]))}`).join('')}Z`).join('');
