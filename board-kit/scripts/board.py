@@ -48,7 +48,9 @@ def bad_marks(text):
         if n != 1 or m != 1:
             return f"{name}的标记要正好一对，现在开始 {n} 个、结束 {m} 个" + (f"。在 <style> 开头加这两行（公开看板用 start blog）：\n  {hint}\n  {END}" if tag == "style" else "")
         i, j = next(text.index(s) for s in starts if s in text), text.index(end)
-        if i > j or re.search(rf"</{tag}\b", text[i:j], re.I) or text.rfind(f"<{tag}", 0, i) <= text.rfind(f"</{tag}", 0, i):
+        if i <= j and not (BLOCK if tag == "style" else CHARTS).search(text):
+            return f"{name}的标记不完整，两行中间要换行"
+        if i > j or "-->" in text[i:j] or text.rfind("<!--", 0, i) > text.rfind("-->", 0, i) or re.search(rf"</{tag}\b", text[i:j], re.I) or text.rfind(f"<{tag}", 0, i) <= text.rfind(f"</{tag}", 0, i):
             return f"{name}的开始和结束标记要在同一个 <{tag}> 里，开始在前"
     kind = " blog" if START % " blog" in text else ""
     return "" if kind in FILES else f"这里只有 {'、'.join(FILES.values())}，把开始标记换成：\n  {hint}"
