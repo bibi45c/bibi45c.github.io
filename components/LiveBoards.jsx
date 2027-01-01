@@ -92,7 +92,7 @@ function ago(t, seconds) {
 function Status({ state, t }) {
   if (!state) return null;
   const live = state === "live";
-  const text = { live: t.boardsLive, upcoming: t.boardsUpcoming, ended: t.boardsEnded }[state];
+  const text = { live: t.boardsLive, upcoming: t.boardsUpcoming, ended: t.boardsEnded, frozen: t.boardsFrozen }[state];
   return (
     <span className={`inline-flex items-center gap-2 font-mono text-12 ${live ? "text-accent" : "text-faint"}`}>
       <span className="relative flex size-1.5" aria-hidden="true">
@@ -256,6 +256,7 @@ export default function LiveBoards({ locale = "en" }) {
         kind={t.ptKind}
         title={t.ptTitle}
         summary={t.ptSummary}
+        state="frozen"
         note={t.ptFrozen}
         metrics={[
           [t.ptTvl, usd(locale, ptFrozen.tvl)],
