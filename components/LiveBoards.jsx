@@ -22,7 +22,7 @@ const PPOLY = {
   href: `${ORIGIN}/ppoly-lock-monitor/lock-monitor/`,
   snapshot: "/ppoly-lock-monitor/lock-monitor/snapshot.json",
   source: "https://github.com/bibi45c/ppoly-lock-monitor",
-  announce: Date.UTC(2026, 11, 24) / 1000, // buyback details announced 12/24 08:00 Beijing
+  announce: Date.UTC(2027, 2, 24) / 1000, // second buyback 2027-03-31; details announced 3/24 08:00 Beijing
 };
 
 // Papertrade is frozen: the card shows the last complete snapshot (data/papertrade-frozen.json) and fetches nothing.
