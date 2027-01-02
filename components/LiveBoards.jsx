@@ -209,7 +209,7 @@ export default function LiveBoards({ locale = "en" }) {
   const etfHistory = useJson(`${ETF.api}/history/sqqq`);
   const etfAt = etf?.now ? etf.now / 1000 : null;
   const etfState = now == null || etfAt == null ? null : now > ETF.end ? "ended" : now - etfAt < 600 ? "live" : null;
-  const etfCurve = (etfHistory?.t ?? []).map((ms, i) => [ms / 1000, etfHistory.dev[i]]).filter(([, v]) => v != null);
+  const etfCurve = (etfHistory?.t ?? []).map((ms, i) => [ms / 1000, etfHistory.dev[i]]).filter(([, v]) => v != null).map(([x, v]) => [x, -v]); // the API gives premium, the board shows discount as positive
   const etfPairs = etf?.pairs ?? [null, null, null];
 
   return (
@@ -274,7 +274,7 @@ export default function LiveBoards({ locale = "en" }) {
         state={etfState}
         now={now}
         generatedAt={etfAt}
-        metrics={etfPairs.map((p, i) => [p?.name ?? `${dash} ${i + 1}`, p?.dev != null ? `${p.dev > 0 ? "+" : ""}${(p.dev / 100).toFixed(2)}%` : dash])}
+        metrics={etfPairs.map((p, i) => [p?.name ?? `${dash} ${i + 1}`, p?.dev != null ? `${(-p.dev / 100).toFixed(2)}%` : dash])}
         spark={<Spark points={etfCurve} fitY label={t.etfCurve} />}
       />
     </div>
